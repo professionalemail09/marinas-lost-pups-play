@@ -2,7 +2,7 @@
    Loaded after the game so the desk, title, host line, menu, and owner use them. */
 (function () {
   if (typeof window === "undefined") return;
-  var V = "0-6-17";
+  var V = "0-6-19";
   var SRC = {
     bear: "assets/characters/80s/bear-80s.webp?v=" + V,
     kenai: "assets/characters/80s/kenai-80s.webp?v=" + V,
@@ -27,10 +27,6 @@
     Object.keys(meta).forEach(function (kind) {
       if (!meta[kind] || !meta[kind].items) return;
       var bucket = {};
-      var ear = new Image();
-      ear.src = "assets/characters/80s/gear/" + kind + "/ears.webp?v=" + V;
-      bucket.ears = ear;
-      if (typeof loadAsset === "function") loadAsset("gear_" + kind + "_ears", ear.src);
       Object.keys(meta[kind].items).forEach(function (id) {
         var info = meta[kind].items[id];
         if (!info || !info.file || info.hide) return;
@@ -38,6 +34,12 @@
         im.src = "assets/characters/80s/gear/" + kind + "/" + info.file + "?v=" + V;
         bucket[id] = im;
         if (typeof loadAsset === "function") loadAsset("gear_" + kind + "_" + id, im.src);
+        if (info.occ) {
+          var oc = new Image();
+          oc.src = "assets/characters/80s/gear/" + kind + "/" + info.occ + "?v=" + V;
+          bucket[id + "__occ"] = oc;
+          if (typeof loadAsset === "function") loadAsset("gear_" + kind + "_" + id + "_occ", oc.src);
+        }
       });
       gear[kind] = bucket;
     });

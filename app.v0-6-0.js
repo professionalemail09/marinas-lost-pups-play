@@ -345,12 +345,19 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
     night:{body:"#241C38",dark:"#E2B15A",chest:"#3E3358",ear:"#E2B15A"}
   };
   var CATALOG={
-    head:[["none","None"],["crown","Crown"],["wizard","Wizard hat"],["tricorn","Pirate hat"],["helmet","Space helmet"],["cowboy","Cowboy hat"],["chef","Chef hat"],["viking","Viking helmet"],["party","Party hat"],["beanie","Beanie"],["flower","Flower crown"]],
-    face:[["none","None"],["aviators","Aviators"],["stars","Star glasses"],["hearts","Heart glasses"],["monocle","Monocle"],["goggles","Ski goggles"]],
-    neck:[["none","None"],["bandana","Bandana"],["spikes","Spiked collar"],["bowtie","Bow tie"],["chain","Gold chain"],["scarf","Scarf"],["neckcape","Capelet"]],
-    back:[["none","None"],["jetpack","Jetpack"],["wings","Angel wings"],["hero","Hero cape"],["pack","Backpack"]],
-    fx:[["none","None"],["sparkle","Sparkle trail"],["rainbow","Rainbow trail"],["hearts","Hearts"],["firepaws","Fire paws"],["snow","Snowflakes"],["confetti","Confetti"]],
+    head:[["none","None"],["pan","Feather Cap"],["sorcerer","Star Cap"],["archer","Archer Cap"],["tiara","Glass Tiara"],["wizard","Wizard Cap"],["frost","Snowflake Tiara"],["lantern","Lantern Crown"],["voyage","Island Crown"],["clip","Butterfly Clip"]],
+    face:[["none","None"],["readers","Round Spectacles"],["greens","Green Rounds"],["monocle","Detective Monocle"],["goggles","Driving Goggles"],["visor","Helper Visor"],["frosts","Frost Rounds"]],
+    neck:[["none","None"],["bluetag","Blue Tag Collar"],["kerchief","Street Kerchief"],["redcollar","Red Spot Collar"],["cricket","Cricket Bow"],["lei","Jungle Lei"],["spiral","Spiral Pendant"],["marigold","Marigold Garland"],["snowscarf","Snow Scarf"],["medal","Hero Medal"]],
+    back:[["none","None"],["wings","Pixie Wings"],["shadow","Shadow Cape"],["plume","Circus Plume"],["carpet","Flying Rug"],["hook","Fishhook"],["bow","Archer Bow"],["guitar","Marigold Guitar"],["icecape","Ice Cape"]],
+    fx:[["none","None"],["dust","Pixie Dust"],["stars","Sorcerer Stars"],["petals","Rose Petals"],["snow","Snowflakes"],["frostglow","Frost Spark"],["butterflies","Butterflies"],["marigolds","Marigold Petals"],["wish","Wishing Star"]],
     fur:[["honey","Honey"],["dusk","Dusk"],["cream","Cream"],["ink","Ink"],["silver","Silver"],["rust","Rust"],["spot","Spotted"],["night","Night"]]
+  };
+  var LIVE={
+    head:{pan:1,sorcerer:1,archer:1,tiara:1,wizard:1,frost:1,lantern:1,voyage:1,clip:1},
+    face:{readers:1,greens:1,monocle:1,goggles:1,visor:1,frosts:1},
+    neck:{bluetag:1,kerchief:1,redcollar:1,cricket:1,lei:1,spiral:1,marigold:1,snowscarf:1,medal:1},
+    back:{wings:1,shadow:1,plume:1,carpet:1,hook:1,bow:1,guitar:1,icecape:1},
+    fx:{dust:1,stars:1,petals:1,snow:1,frostglow:1,butterflies:1,marigolds:1,wish:1}
   };
   var SLOTS=[["head","Head"],["face","Eyes"],["neck","Neck"],["back","Back"],["fx","Glow"],["fur","Color"]];
   var FIT={
@@ -373,6 +380,14 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
     if(!s.closet.pup.fur)s.closet.pup.fur="honey";
     if(!s.closet.marina.fur)s.closet.marina.fur="dusk";
     if(!s.closet.kenai.fur)s.closet.kenai.fur="cream";
+    var dirty=false;
+    [s.closet.pup,s.closet.marina,s.closet.kenai].forEach(function(wear){
+      if(!wear)return;
+      ["head","face","neck","back","fx"].forEach(function(slot){
+        if(wear[slot]&&!LIVE[slot][wear[slot]]){wear[slot]=null;dirty=true;}
+      });
+    });
+    if(dirty){try{typeof persist=="function"&&persist()}catch(e){}}
     return s.closet;
   }
   function furOf(wear){return FURS[wear&&wear.fur]||FURS.honey}
@@ -717,32 +732,32 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
   // back: midpoint of the shoulders. w is the shoulder span.
   var LAND={
     bear:{
-      ears:{x:128/256,y:10/256,w:196/256},
-      head:{x:128/256,y:36/256,w:100/256,rot:Math.atan2(8,64)},
-      eye:{x:136/256,y:94/256,w:64.5/256,rot:Math.atan2(8,64)},
-      neck:{x:140/256,y:172/256,w:88/256,rot:Math.atan2(8,64)},
-      back:{x:136/256,y:200/256,w:150/256},
+      ears:{x:147/256,y:2/256,w:210/256},
+      head:{x:134/256,y:34/256,w:100/256,rot:0.05},
+      eye:{x:152/256,y:84/256,w:61/256,rot:0.049},
+      neck:{x:136/256,y:156/256,w:96/256,rot:0.05},
+      back:{x:138/256,y:198/256,w:150/256},
       bust:1
     },
     kenai:{
-      ears:{x:121/256,y:8/256,w:148/256},
-      head:{x:124/256,y:72/256,w:96/256,rot:Math.atan2(6,50)},
-      eye:{x:125/256,y:116/256,w:50.4/256,rot:Math.atan2(6,50)},
-      neck:{x:124/256,y:230/256,w:100/256,rot:Math.atan2(6,50)},
-      back:{x:128/256,y:248/256,w:110/256},
+      ears:{x:122/256,y:8/256,w:150/256},
+      head:{x:124/256,y:78/256,w:84/256,rot:0.04},
+      eye:{x:99/256,y:118/256,w:38/256,rot:0.13},
+      neck:{x:114/256,y:170/256,w:80/256,rot:0.04},
+      back:{x:116/256,y:198/256,w:120/256},
       bust:1
     },
     marina:{
-      head:{x:286/576,y:22/768,w:120/576,rot:Math.atan2(1,65)},
-      eye:{x:287.5/576,y:106.5/768,w:65/576,rot:Math.atan2(1,65)},
-      neck:{x:286/576,y:192/768,w:96/576,rot:Math.atan2(1,65)},
-      back:{x:288/576,y:208/768,w:256/576}
+      head:{x:280/576,y:40/768,w:120/576,rot:0.02},
+      eye:{x:285/576,y:105/768,w:66/576,rot:0.03},
+      neck:{x:292/576,y:178/768,w:110/576,rot:0.02},
+      back:{x:294/576,y:268/768,w:250/576}
     },
     marinaA:{
-      head:{x:130/256,y:12/256,w:88/256,rot:0},
-      eye:{x:130/256,y:62/256,w:50/256,rot:0},
-      neck:{x:130/256,y:200/256,w:80/256,rot:0},
-      back:{x:128/256,y:240/256,w:120/256},
+      head:{x:128/256,y:30/256,w:96/256,rot:0},
+      eye:{x:125/256,y:69/256,w:50/256,rot:0},
+      neck:{x:128/256,y:112/256,w:78/256,rot:0},
+      back:{x:130/256,y:172/256,w:150/256},
       bust:1
     }
   };
@@ -785,10 +800,10 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
         left=L.ears.x-L.ears.w/2-0.05;
         right=L.ears.x+L.ears.w/2+0.05;
       }else if(slot==="head"){
-        top=L.head.y-0.16;
-        bot=Math.min(1, L.eye.y+0.36);
-        left=L.head.x-L.head.w*1.4;
-        right=L.head.x+L.head.w*1.4;
+        top=L.head.y-0.05;
+        bot=Math.min(1, L.eye.y+0.07);
+        left=L.head.x-L.head.w*1.35;
+        right=L.head.x+L.head.w*1.35;
       }else{
         top=0.15; bot=1; left=0; right=1;
       }
@@ -1135,7 +1150,6 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
     var pack=window.__art80&&window.__art80.gear&&window.__art80.gear[kind];
     if(!dest||!pack||!wear) return false;
     var drew=false;
-    var hatInfo=wear.head&&dest.meta.items[wear.head];
     ["head","face","neck","back","fx"].forEach(function(slot){
       var id=wear[slot];
       if(!id) return;
@@ -1144,12 +1158,16 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
       if(!info||info.pass!==pass) return;
       drew=true;
       if(info.hide) return;
+      var oc=pack[key+"__occ"];
+      if(oc&&oc.complete&&oc.naturalWidth){
+        ctx.save();
+        ctx.globalCompositeOperation="destination-out";
+        ctx.drawImage(oc, dest.x, dest.y, dest.w, dest.h);
+        ctx.restore();
+      }
       var im=pack[key];
       if(im&&im.complete&&im.naturalWidth) ctx.drawImage(im, dest.x, dest.y, dest.w, dest.h);
     });
-    if(pass==="front"&&wear.head&&!(hatInfo&&hatInfo.cover)&&pack.ears&&pack.ears.complete&&pack.ears.naturalWidth){
-      ctx.drawImage(pack.ears, dest.x, dest.y, dest.w, dest.h);
-    }
     return drew;
   }
   function drawBack(box,wear,t,kind,frame,src){
