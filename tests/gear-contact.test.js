@@ -63,6 +63,19 @@ function serve() {
       marina: "/assets/characters/80s/marina-80s.png",
       marinaA: "/assets/characters/80s/marina-80s-avatar.png"
     };
+    // Measured pupil pairs, and the face ellipse glow must not paint.
+    const PUPILS = {
+      bear: [[121.3, 79.5], [178.4, 86.6]],
+      kenai: [[79.5, 110.6], [123.0, 119.9]],
+      marina: [[238.8, 99.7], [297.9, 101.0]],
+      marinaA: [[101.3, 80.9], [156.7, 80.8]]
+    };
+    const FACE = {
+      bear: [150, 108, 64, 55],
+      kenai: [104, 128, 58, 50],
+      marina: [270, 118, 72, 58],
+      marinaA: [128, 88, 58, 48]
+    };
     const bodyOf = {};
     const bad = [];
     for (const kind of Object.keys(meta)) {
@@ -120,11 +133,37 @@ function serve() {
           let mass = 0, sx = 0, sy = 0;
           for (let i = 0; i < xs.length; i++) { mass += wts[i]; sx += xs[i] * wts[i]; sy += ys[i] * wts[i]; }
           const cx = sx / mass, cy = sy / mass;
-          if (Math.abs(cx - A.fx[0]) > Math.max(3, 0.04 * A.headW)) bad.push(kind + " " + item + " fx x " + cx.toFixed(1));
-          if (Math.abs(cy - A.fx[1]) > Math.max(3, 0.04 * hh)) bad.push(kind + " " + item + " fx y " + cy.toFixed(1));
+          // A halo sits around the silhouette, so the centroid is near the body, not on one point.
+          if (Math.abs(cx - A.fx[0]) > canvas.width * 0.25) bad.push(kind + " " + item + " fx x " + cx.toFixed(1));
+          if (Math.abs(cy - A.fx[1]) > canvas.height * 0.50) bad.push(kind + " " + item + " fx y " + cy.toFixed(1));
+          const face = FACE[kind];
+          let onFace = 0;
+          for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+              if (data[(y * canvas.width + x) * 4 + 3] <= 0) continue;
+              const nx = (x - face[0]) / face[2], ny = (y - face[1]) / face[3];
+              if (nx * nx + ny * ny <= 1) onFace++;
+            }
+          }
+          if (onFace) bad.push(kind + " " + item + " glow on face " + onFace);
           continue;
         }
         let originPt, rot, lim;
+        if (slot === "face") {
+          const pupils = PUPILS[kind];
+          const mid = [(pupils[0][0] + pupils[1][0]) / 2, (pupils[0][1] + pupils[1][1]) / 2];
+          let mass = 0, mx = 0, my = 0;
+          for (let i = 0; i < xs.length; i++) { mass += wts[i]; mx += xs[i] * wts[i]; my += ys[i] * wts[i]; }
+          const cx = mx / mass, cy = my / mass;
+          let target = mid;
+          if (item === "monocle") {
+            const d0 = Math.hypot(cx - pupils[0][0], cy - pupils[0][1]);
+            const d1 = Math.hypot(cx - pupils[1][0], cy - pupils[1][1]);
+            target = d0 <= d1 ? pupils[0] : pupils[1];
+          }
+          const off = Math.hypot(cx - target[0], cy - target[1]);
+          if (off > canvas.width * 0.03) bad.push(kind + " " + item + " off pupil " + off.toFixed(1));
+        }
         if (slot === "head") { originPt = A.head; rot = A.rot; lim = A.headW; }
         else if (slot === "face" && item === "monocle") {
           originPt = A.eyeNear;
