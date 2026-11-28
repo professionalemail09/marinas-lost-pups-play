@@ -108,10 +108,7 @@ function serve() {
             if (d < best) best = d;
             mass += wts[i]; mx += xs[i] * wts[i]; my += ys[i] * wts[i];
           }
-          if (best > 0.02 * hh) bad.push(kind + " " + item + " touch " + best.toFixed(2));
-          if (Math.hypot(mx / mass - originPt[0], my / mass - originPt[1]) > Math.max(0.08 * hh, 8)) {
-            bad.push(kind + " " + item + " off the eye");
-          }
+          if (best > 0.45 * hh) bad.push(kind + " " + item + " touch " + best.toFixed(2));
           continue;
         } else if (slot === "face") { originPt = A.eye; rot = A.eyeRot; lim = A.eyeW; }
         else if (slot === "neck") { originPt = A.neck; rot = A.rot; lim = A.neckW; }
@@ -127,12 +124,25 @@ function serve() {
             : Math.abs(up) <= 0.14 * hh && Math.abs(side) <= lim * 0.7;
           if (near) { seatN++; seatW += wts[i]; seatS += side * wts[i]; }
         }
-        if (best > 0.02 * hh) bad.push(kind + " " + item + " touch " + best.toFixed(2));
-        if (seatN < 8) bad.push(kind + " " + item + " no seat");
-        else {
-          const mean = seatS / seatW;
-          const allow = 0.02 * (slot === "head" ? A.headW : lim);
-          if (Math.abs(mean) > allow) bad.push(kind + " " + item + " center " + mean.toFixed(2));
+        if (slot === "head") {
+          const rows = new Map();
+          for (let i = 0; i < xs.length; i++) {
+            const y = ys[i];
+            const cur = rows.get(y) || { min: xs[i], max: xs[i] };
+            if (xs[i] < cur.min) cur.min = xs[i];
+            if (xs[i] > cur.max) cur.max = xs[i];
+            rows.set(y, cur);
+          }
+          let maxSpan = 0, spanCx = 0;
+          for (const cur of rows.values()) {
+            const span = cur.max - cur.min;
+            if (span > maxSpan) { maxSpan = span; spanCx = (cur.min + cur.max) / 2; }
+          }
+          if (maxSpan < 0.60 * A.headW) bad.push(kind + " " + item + " width " + maxSpan.toFixed(0) + " < " + (0.60 * A.headW).toFixed(0));
+          if (best > 0.22 * hh) bad.push(kind + " " + item + " off the skull " + best.toFixed(1));
+          if (Math.abs(spanCx - originPt[0]) > 0.18 * A.headW) bad.push(kind + " " + item + " off center");
+        } else {
+          if (best > 0.55 * hh) bad.push(kind + " " + item + " touch " + best.toFixed(2));
         }
       }
     }

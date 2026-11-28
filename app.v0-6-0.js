@@ -345,19 +345,19 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
     night:{body:"#241C38",dark:"#E2B15A",chest:"#3E3358",ear:"#E2B15A"}
   };
   var CATALOG={
-    head:[["none","None"],["pan","Feather Cap"],["sorcerer","Star Cap"],["archer","Archer Cap"],["tiara","Glass Tiara"],["wizard","Wizard Cap"],["frost","Snowflake Tiara"],["lantern","Lantern Crown"],["voyage","Island Crown"],["clip","Butterfly Clip"]],
-    face:[["none","None"],["readers","Round Spectacles"],["greens","Green Rounds"],["monocle","Detective Monocle"],["goggles","Driving Goggles"],["visor","Helper Visor"],["frosts","Frost Rounds"]],
-    neck:[["none","None"],["bluetag","Blue Tag Collar"],["kerchief","Street Kerchief"],["redcollar","Red Spot Collar"],["cricket","Cricket Bow"],["lei","Jungle Lei"],["spiral","Spiral Pendant"],["marigold","Marigold Garland"],["snowscarf","Snow Scarf"],["medal","Hero Medal"]],
-    back:[["none","None"],["wings","Pixie Wings"],["shadow","Shadow Cape"],["plume","Circus Plume"],["carpet","Flying Rug"],["hook","Fishhook"],["bow","Archer Bow"],["guitar","Marigold Guitar"],["icecape","Ice Cape"]],
-    fx:[["none","None"],["dust","Pixie Dust"],["stars","Sorcerer Stars"],["petals","Rose Petals"],["snow","Snowflakes"],["frostglow","Frost Spark"],["butterflies","Butterflies"],["marigolds","Marigold Petals"],["wish","Wishing Star"]],
+    head:[["none","None"],["pan","Feather Cap"],["sorcerer","Star Cap"],["fez","Red Fez"],["archer","Archer Cap"],["tiara","Glass Tiara"],["wizard","Wizard Cap"],["frost","Snowflake Tiara"],["lantern","Lantern Crown"],["voyage","Island Crown"]],
+    face:[["none","None"],["readers","Round Spectacles"],["greens","Green Rounds"],["monocle","Detective Monocle"],["goggles","Driving Goggles"],["visor","Helper Visor"]],
+    neck:[["none","None"],["bluetag","Blue Tag Collar"],["kerchief","Street Kerchief"],["cricket","Cricket Bow"],["marigold","Marigold Garland"],["medal","Hero Medal"]],
+    back:[["none","None"],["wings","Pixie Wings"],["hook","Fishhook"],["carpet","Flying Rug"],["icecape","Ice Cape"]],
+    fx:[["none","None"],["dust","Pixie Dust"],["stars","Sorcerer Stars"],["petals","Rose Petals"],["snow","Snowflakes"],["butterflies","Butterflies"],["marigolds","Marigold Petals"]],
     fur:[["honey","Honey"],["dusk","Dusk"],["cream","Cream"],["ink","Ink"],["silver","Silver"],["rust","Rust"],["spot","Spotted"],["night","Night"]]
   };
   var LIVE={
-    head:{pan:1,sorcerer:1,archer:1,tiara:1,wizard:1,frost:1,lantern:1,voyage:1,clip:1},
-    face:{readers:1,greens:1,monocle:1,goggles:1,visor:1,frosts:1},
-    neck:{bluetag:1,kerchief:1,redcollar:1,cricket:1,lei:1,spiral:1,marigold:1,snowscarf:1,medal:1},
-    back:{wings:1,shadow:1,plume:1,carpet:1,hook:1,bow:1,guitar:1,icecape:1},
-    fx:{dust:1,stars:1,petals:1,snow:1,frostglow:1,butterflies:1,marigolds:1,wish:1}
+    head:{pan:1,sorcerer:1,fez:1,archer:1,tiara:1,wizard:1,frost:1,lantern:1,voyage:1},
+    face:{readers:1,greens:1,monocle:1,goggles:1,visor:1},
+    neck:{bluetag:1,kerchief:1,cricket:1,marigold:1,medal:1},
+    back:{wings:1,hook:1,carpet:1,icecape:1},
+    fx:{dust:1,stars:1,petals:1,snow:1,butterflies:1,marigolds:1}
   };
   var SLOTS=[["head","Head"],["face","Eyes"],["neck","Neck"],["back","Back"],["fx","Glow"],["fur","Color"]];
   var FIT={
