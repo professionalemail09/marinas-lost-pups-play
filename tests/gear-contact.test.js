@@ -15,6 +15,7 @@ assert(app.includes('["pan","Feather Cap"]'), "feather cap is in the catalog");
 assert(app.includes('["wizard","Wizard Cap"]'), "wizard cap is in the catalog");
 assert(app.includes('["frost","Snowflake Tiara"]'), "snowflake tiara is in the catalog");
 assert(!app.includes("Space helmet"), "space helmet is gone");
+assert(!app.includes('["visor","Helper Visor"]'), "helper visor is gone");
 assert(!app.includes("Chef hat"), "chef hat is gone");
 assert(app.includes("head:null,face:null,neck:null,back:null,fx:null"), "a fresh closet is undressed");
 

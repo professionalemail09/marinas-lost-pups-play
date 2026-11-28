@@ -2,7 +2,7 @@
    Loaded after the game so the desk, title, host line, menu, and owner use them. */
 (function () {
   if (typeof window === "undefined") return;
-  var V = "0-6-23";
+  var V = "0-6-24";
   var SRC = {
     bear: "assets/characters/80s/bear-80s.webp?v=" + V,
     kenai: "assets/characters/80s/kenai-80s.webp?v=" + V,
@@ -39,6 +39,12 @@
           oc.src = "assets/characters/80s/gear/" + kind + "/" + info.occ + "?v=" + V;
           bucket[id + "__occ"] = oc;
           if (typeof loadAsset === "function") loadAsset("gear_" + kind + "_" + id + "_occ", oc.src);
+        }
+        if (info.pin) {
+          var pin = new Image();
+          pin.src = "assets/characters/80s/gear/" + kind + "/" + info.pin + "?v=" + V;
+          bucket[id + "__pin"] = pin;
+          if (typeof loadAsset === "function") loadAsset("gear_" + kind + "_" + id + "_pin", pin.src);
         }
       });
       gear[kind] = bucket;
