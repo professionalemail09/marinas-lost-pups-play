@@ -57,6 +57,13 @@ function serve() {
       const dx = x - origin[0], dy = y - origin[1];
       return [dx * c - dy * s, dx * s - dy * c];
     }
+    const portraits = {
+      bear: "/assets/characters/80s/bear-80s-avatar.png",
+      kenai: "/assets/characters/80s/kenai-80s-avatar.png",
+      marina: "/assets/characters/80s/marina-80s.png",
+      marinaA: "/assets/characters/80s/marina-80s-avatar.png"
+    };
+    const bodyOf = {};
     const bad = [];
     for (const kind of Object.keys(meta)) {
       if (kind.charAt(0) === "_") continue;
@@ -88,8 +95,27 @@ function serve() {
           }
         }
         if (!xs.length) { bad.push(kind + " " + item + " empty"); continue; }
-        const hh = A.headH;
         const slot = info.slot;
+        let visible = xs.length;
+        if (slot === "back") {
+          if (!bodyOf[kind]) {
+            const face = await load(origin + portraits[kind]);
+            const pc = document.createElement("canvas");
+            pc.width = face.naturalWidth; pc.height = face.naturalHeight;
+            const pctx = pc.getContext("2d");
+            pctx.drawImage(face, 0, 0);
+            bodyOf[kind] = pctx.getImageData(0, 0, pc.width, pc.height).data;
+          }
+          const body = bodyOf[kind];
+          visible = 0;
+          for (let i = 0; i < xs.length; i++) {
+            const bi = (ys[i] * canvas.width + xs[i]) * 4 + 3;
+            if (body[bi] < 40) visible++;
+          }
+        }
+        const minVisible = slot === "back" ? 500 : 120;
+        if (visible < minVisible) bad.push(kind + " " + item + " only " + visible + " visible pixels");
+        const hh = A.headH;
         if (slot === "fx") {
           let mass = 0, sx = 0, sy = 0;
           for (let i = 0; i < xs.length; i++) { mass += wts[i]; sx += xs[i] * wts[i]; sy += ys[i] * wts[i]; }
