@@ -10,7 +10,8 @@ const sw = fs.readFileSync(path.join(root, "sw15.js"), "utf8");
 const start = app.indexOf('const e=[[0,0,"Hit the button"]');
 const end = app.indexOf("function i(r){", start);
 assert(start > 0 && end > start, "line table is in the live bundle");
-const msgFor = new Function(app.slice(start, end) + "\nreturn t;")();
+const api = new Function(app.slice(start, end) + "\nreturn {t:t, ge:ge, ga:ga};")();
+const msgFor = api.t;
 
 function expect(n) {
   if (n === 0) return "Hit the button";
@@ -21,12 +22,27 @@ function expect(n) {
   if (n === 8) return "Okay, you're gonna keep going";
   if (n === 9) return "Nothing's gonna happen";
   if (n === 10) return "Okay, I see what you're doing. We'll see how patient you are.";
-  return "Please, please try again";
+  if (n >= 11 && n <= 68) return "Please, please try again";
+  if (n === 69) return "You won";
+  if (n === 70) return "You went too far, turn back";
+  throw new Error("unexpected tap " + n);
 }
 
-for (let n = 0; n <= 75; n++) {
+for (let n = 0; n <= 70; n++) {
   assert.strictEqual(msgFor(n), expect(n), "line at tap " + n);
 }
+
+const state = { n: 69, go: 0 };
+api.ge(state);
+assert.strictEqual(state.n, 70, "the next tap is 70");
+assert.strictEqual(state.go, 1, "tap 70 opens game over");
+assert.strictEqual(msgFor(state.n), "You went too far, turn back");
+api.ge(state);
+assert.strictEqual(state.n, 70, "the red button does not advance during game over");
+api.ga(state);
+assert.strictEqual(state.n, 0, "Play again resets to tap 0");
+assert.strictEqual(state.go, 0, "Play again closes game over");
+assert.strictEqual(msgFor(state.n), "Hit the button");
 
 const table = app.slice(start, end);
 assert(!table.includes("__mlpOpt"), "saved mood options cannot change the lines");
@@ -67,11 +83,14 @@ assert(iife.includes("bear-80s-avatar.webp"), "Bear's portrait is on the button 
 assert(iife.includes("kenai-80s-avatar.webp"), "Kenai's portrait is on the button screen");
 assert(!iife.includes('fillStyle="#101114"'), "the procedural cartoon pup is gone");
 
-assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-28")'), "button tile cache");
+assert(iife.includes("Game Over"), "tap 70 shows the game over modal");
+assert(iife.includes("Play again") && iife.includes("Back to menu"), "game over offers play again and the menu");
+assert(iife.includes("h:52"), "game over buttons are at least 44px");
+assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-27")'), "button tile cache");
 assert(app.includes("assets/modes/fetch.webp?v=0-6-5"), "other mode tiles stay on their cache");
 assert(!app.includes("button.webp?v=0-6-5"), "the old button tile url is gone");
-assert(sw.includes("mlp-v0-6-28"), "service worker cache");
-assert(sw.includes("assets/modes/button.webp?v=0-6-28"), "service worker button tile");
+assert(sw.includes("mlp-v0-6-27"), "service worker cache");
+assert(sw.includes("assets/modes/button.webp?v=0-6-27"), "service worker button tile");
 assert(sw.includes("assets/modes/fetch.webp?v=0-6-5"), "service worker leaves the other tiles");
 
-console.log("button lines 0..75 and the options screen check passed");
+console.log("button lines 0..70, game over, and the options screen check passed");
