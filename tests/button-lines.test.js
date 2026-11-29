@@ -59,17 +59,19 @@ for (let j = app.indexOf("{", iifeAt); j < app.length; j++) {
 }
 const iife = app.slice(iifeAt, iifeEnd);
 assert(!iife.includes("AudioContext"), "the squeak uses the shared mixer");
+assert(!iife.includes("finishDuel"), "I'm done does not open a win or lose result");
+assert(iife.includes('setScene("modes")'), "I'm done returns to the menu");
 assert(iife.includes('sfx("squeak")'), "a tap plays the shared squeak");
 assert(app.includes('squeak(){osc("triangle"'), "squeak goes through osc and the Sound toggle");
 assert(iife.includes("bear-80s-avatar.webp"), "Bear's portrait is on the button screen");
 assert(iife.includes("kenai-80s-avatar.webp"), "Kenai's portrait is on the button screen");
 assert(!iife.includes('fillStyle="#101114"'), "the procedural cartoon pup is gone");
 
-assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-26")'), "button tile cache");
+assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-27")'), "button tile cache");
 assert(app.includes("assets/modes/fetch.webp?v=0-6-5"), "other mode tiles stay on their cache");
 assert(!app.includes("button.webp?v=0-6-5"), "the old button tile url is gone");
-assert(sw.includes("mlp-v0-6-26"), "service worker cache");
-assert(sw.includes("assets/modes/button.webp?v=0-6-26"), "service worker button tile");
+assert(sw.includes("mlp-v0-6-27"), "service worker cache");
+assert(sw.includes("assets/modes/button.webp?v=0-6-27"), "service worker button tile");
 assert(sw.includes("assets/modes/fetch.webp?v=0-6-5"), "service worker leaves the other tiles");
 
 console.log("button lines 0..75 and the options screen check passed");
