@@ -67,11 +67,11 @@ assert(iife.includes("bear-80s-avatar.webp"), "Bear's portrait is on the button 
 assert(iife.includes("kenai-80s-avatar.webp"), "Kenai's portrait is on the button screen");
 assert(!iife.includes('fillStyle="#101114"'), "the procedural cartoon pup is gone");
 
-assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-27")'), "button tile cache");
+assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-28")'), "button tile cache");
 assert(app.includes("assets/modes/fetch.webp?v=0-6-5"), "other mode tiles stay on their cache");
 assert(!app.includes("button.webp?v=0-6-5"), "the old button tile url is gone");
-assert(sw.includes("mlp-v0-6-27"), "service worker cache");
-assert(sw.includes("assets/modes/button.webp?v=0-6-27"), "service worker button tile");
+assert(sw.includes("mlp-v0-6-28"), "service worker cache");
+assert(sw.includes("assets/modes/button.webp?v=0-6-28"), "service worker button tile");
 assert(sw.includes("assets/modes/fetch.webp?v=0-6-5"), "service worker leaves the other tiles");
 
 console.log("button lines 0..75 and the options screen check passed");
