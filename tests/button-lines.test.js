@@ -86,11 +86,11 @@ assert(!iife.includes('fillStyle="#101114"'), "the procedural cartoon pup is gon
 assert(iife.includes("Game Over"), "tap 70 shows the game over modal");
 assert(iife.includes("Play again") && iife.includes("Back to menu"), "game over offers play again and the menu");
 assert(iife.includes("h:52"), "game over buttons are at least 44px");
-assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-29")'), "button tile cache");
+assert(app.includes('loadAsset("mode_button","assets/modes/button.webp?v=0-6-30")'), "button tile cache");
 assert(app.includes("assets/modes/fetch.webp?v=0-6-5"), "other mode tiles stay on their cache");
 assert(!app.includes("button.webp?v=0-6-5"), "the old button tile url is gone");
-assert(sw.includes("mlp-v0-6-29"), "service worker cache");
-assert(sw.includes("assets/modes/button.webp?v=0-6-29"), "service worker button tile");
+assert(sw.includes("mlp-v0-6-30"), "service worker cache");
+assert(sw.includes("assets/modes/button.webp?v=0-6-30"), "service worker button tile");
 assert(sw.includes("assets/modes/fetch.webp?v=0-6-5"), "service worker leaves the other tiles");
 
 console.log("button lines 0..70, game over, and the options screen check passed");
