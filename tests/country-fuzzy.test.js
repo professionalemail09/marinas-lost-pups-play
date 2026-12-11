@@ -15,7 +15,7 @@ function grab(name) {
 const aliasStart = src.indexOf("const wsAlias=");
 const aliasEnd = src.indexOf("function wsNames", aliasStart);
 eval(grab("wsNorm") + "\n" + grab("wsLev") + "\n" + src.slice(aliasStart, aliasEnd) + "\n" + grab("wsNames") + "\n" + grab("wsMatch"));
-const C = ["France", "Iran", "Iraq", "Niger", "Nigeria", "Austria", "Australia", "United States", "United Kingdom", "Ivory Coast", "Czech Republic", "DR Congo", "Republic of the Congo", "Myanmar", "Brazil"].map(n => ({ n }));
+const C = ["France", "Germany", "Iran", "Iraq", "Niger", "Nigeria", "Austria", "Australia", "United States", "United Kingdom", "Ivory Coast", "Czech Republic", "DR Congo", "Republic of the Congo", "Myanmar", "Brazil"].map(n => ({ n }));
 const ans = n => C.find(c => c.n === n);
 function check(label, input, answer, expect) {
   const m = wsMatch(input, C, ans(answer));
@@ -24,6 +24,10 @@ function check(label, input, answer, expect) {
   if (!ok) process.exitCode = 1;
 }
 check("exact france", "france", "France", { ok: true, country: "France", typo: false });
+check("typo germny", "germny", "Germany", { ok: true, country: "Germany", typo: true });
+check("typo ivory cost", "ivory cost", "Ivory Coast", { ok: true, country: "Ivory Coast", typo: true });
+check("typo Frnace", "Frnace", "France", { ok: true, country: "France", typo: true });
+check("alias Brasil", "Brasil", "Brazil", { ok: true, country: "Brazil", typo: true });
 check("typo frnace", "frnace", "France", { ok: true, country: "France", typo: true });
 check("usa alias", "USA", "United States", { ok: true, country: "United States", typo: true });
 check("america alias", "America", "United States", { ok: true, country: "United States" });

@@ -462,7 +462,11 @@
     hideBar();
   }
   function showBar(text) {
+    if (!text) { hideBar(); return; }
     bar.hidden = false;
+    bar.style.display = "flex";
+    bar.style.pointerEvents = "auto";
+    bar.style.visibility = "visible";
     bar.textContent = "";
     bar.appendChild(el("span", "near-bar-label", text));
     var leave = el("button", "near-mini", "Leave");
@@ -481,7 +485,14 @@
     if (chessSide) bar.appendChild(resign);
     bar.appendChild(leave);
   }
-  function hideBar() { if (bar) bar.hidden = true; chessSide = ""; }
+  function hideBar() {
+    if (!bar) return;
+    bar.hidden = true;
+    bar.textContent = "";
+    bar.style.display = "none";
+    bar.style.pointerEvents = "none";
+    chessSide = "";
+  }
   function hidePanel() { root.hidden = true; }
   function closeAll() { root.hidden = true; hideBar(); }
   function banner(text) {
@@ -523,7 +534,8 @@
       ".near-mono{font:14px/1.45 ui-monospace,monospace;background:#fff;border:2px solid #E6E0D8;border-radius:12px;padding:10px;word-break:break-all;user-select:text;-webkit-user-select:text}",
       ".near-code{width:100%;min-height:72px;font:16px/1.4 ui-monospace,monospace;border:2px solid #2B3550;border-radius:12px;padding:8px}",
       ".near-video{width:100%;max-height:240px;background:#1B2438;border-radius:12px}",
-      "#nearBar{position:fixed;left:8px;right:8px;top:8px;z-index:45;display:flex;gap:8px;align-items:center;background:#10213f;color:#fff;border-radius:14px;padding:8px 10px;font:700 14px Nunito,sans-serif}",
+      "#nearBar{position:fixed;left:8px;right:8px;top:72px;z-index:45;display:flex;gap:8px;align-items:center;background:#10213f;color:#fff;border-radius:14px;padding:8px 10px;font:700 14px Nunito,sans-serif}",
+      "#nearBar[hidden],#nearBar:empty{display:none !important;pointer-events:none !important;visibility:hidden}",
       ".near-bar-label{flex:1}",
       ".near-mini{min-height:44px;min-width:72px;border-radius:10px;border:0;background:#1B4F3C;color:#fff;font:700 14px Nunito,sans-serif}",
       ".near-banner{position:fixed;left:16px;right:16px;bottom:96px;z-index:46;background:#fff;color:#10213f;border:2px solid #2B3550;border-radius:16px;padding:14px;text-align:center;font:700 16px Nunito,sans-serif}"
