@@ -14,7 +14,7 @@ assert(!app.includes("peerjs.min.js"), "the live bundle does not request peerjs.
 assert(!app.includes('scene:"online"'), "no mode scene is online");
 assert(!app.includes('scene:"friends16"'), "no mode scene is friends16");
 assert(!/peerjs\.min\.js/.test(sw.slice(sw.indexOf("F=["))), "the service worker precache does not list peerjs");
-assert(sw.includes("mlp-v0-6-31"), "service worker cache bumped");
+assert(sw.includes("mlp-v0-6-32"), "service worker cache bumped");
 
 function serve() {
   return new Promise((resolve) => {
