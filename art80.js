@@ -19,7 +19,23 @@
     img[k] = im;
     if (typeof loadAsset === "function") loadAsset("art80_" + k, SRC[k]);
   });
-  window.__art80 = { img: img };
+  function face(ctx, x, y, size, who) {
+    var im = img[who] || img.bearA;
+    if (!ready(im) || !ctx) return;
+    var r = size / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(im, x - r, y - r, size, size);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#F4F7F2";
+    ctx.stroke();
+  }
+  window.__art80 = { img: img, face: face };
   function loadGear() {
     var meta = window.__gearMeta;
     if (!meta) return;
