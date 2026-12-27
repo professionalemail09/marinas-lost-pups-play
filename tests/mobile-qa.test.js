@@ -1,7 +1,8 @@
 /* Fast mobile smoke + screenshot QA at 360x700 and 412x915.
    Flagship modes: home/menu, World Sniff, Shape Sniffer, Flag Fetch,
    Story, Wardrobe, and The Button. Fails on console/page errors,
-   overflow, blank canvases, or a scene that did not open. */
+   overflow, blank canvases, sibling hitbox collisions, or a scene
+   that did not open. Nested and duplicate hitboxes are ignored. */
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -109,6 +110,44 @@ function overlaps(a, b) {
   return a.x + pad < b.x + b.w && a.x + a.w > b.x + pad && a.y + pad < b.y + b.h && a.y + a.h > b.y + pad;
 }
 
+function area(box) {
+  return Math.max(0, box.w) * Math.max(0, box.h);
+}
+
+function intersectArea(a, b) {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const r = Math.min(a.x + a.w, b.x + b.w);
+  const btm = Math.min(a.y + a.h, b.y + b.h);
+  return Math.max(0, r - x) * Math.max(0, btm - y);
+}
+
+function contains(outer, inner) {
+  const pad = 1.5;
+  return inner.x >= outer.x - pad && inner.y >= outer.y - pad &&
+    inner.x + inner.w <= outer.x + outer.w + pad &&
+    inner.y + inner.h <= outer.y + outer.h + pad;
+}
+
+function sameControl(a, b) {
+  const minA = Math.min(area(a), area(b));
+  const maxA = Math.max(area(a), area(b));
+  if (minA <= 0) return false;
+  return intersectArea(a, b) / minA >= 0.82 && maxA / minA <= 1.45;
+}
+
+function siblingCollision(a, b) {
+  if (!overlaps(a, b)) return false;
+  if (contains(a, b) || contains(b, a)) return false;
+  if (sameControl(a, b)) return false;
+  return true;
+}
+
+function boxLabel(box, index) {
+  const name = box.label || ("#" + index);
+  return name + "@" + Math.round(box.x) + "," + Math.round(box.y) + " " + Math.round(box.w) + "x" + Math.round(box.h);
+}
+
 (async () => {
   fs.mkdirSync(shotDir, { recursive: true });
   const server = await serve();
@@ -155,12 +194,12 @@ function overlaps(a, b) {
         if (screen.id === "wardrobe" && result.scene !== "wardrobe") failures.push(tag + " wardrobe scene " + result.scene);
         if (screen.id === "story" && result.scene !== "map" && result.scene !== "world") failures.push(tag + " story scene " + result.scene);
         if (screen.id === "story" && result.modal) failures.push(tag + " story still showing modal " + result.modal);
-        if (screen.id === "story") {
+        {
           const boxes = result.boxes || [];
           for (let i = 0; i < boxes.length; i++) {
             for (let j = i + 1; j < boxes.length; j++) {
-              if (overlaps(boxes[i], boxes[j])) {
-                failures.push(tag + " story buttons overlap " + (boxes[i].label || i) + " / " + (boxes[j].label || j));
+              if (siblingCollision(boxes[i], boxes[j])) {
+                failures.push(tag + " " + screen.id + " buttons overlap " + boxLabel(boxes[i], i) + " / " + boxLabel(boxes[j], j));
               }
             }
           }
