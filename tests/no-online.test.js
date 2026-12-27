@@ -1,4 +1,4 @@
-/* Online rooms and PeerJS stay unreachable. Same-device duels and nearby play remain. */
+/* Online rooms and PeerJS stay gone. Same-device duels and nearby play remain. */
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -10,11 +10,17 @@ const puppeteer = require("/tmp/node_modules/puppeteer-core");
 const app = fs.readFileSync(path.join(root, "app.v0-6-0.js"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw15.js"), "utf8");
 
+assert(!fs.existsSync(path.join(root, "peerjs.min.js")), "peerjs.min.js is removed from the repo");
+assert(!fs.existsSync(path.join(root, "licenses/LICENSE-PeerJS.txt")), "the PeerJS license file is removed");
 assert(!app.includes("peerjs.min.js"), "the live bundle does not request peerjs.min.js");
+assert(!app.includes("PeerTransport"), "PeerTransport is gone");
+assert(!app.includes("new Peer"), "the bundle never constructs Peer");
+assert(!app.includes("drawOnline"), "the online room screen is gone");
+assert(!app.includes("Host a Room"), "host-a-room copy is gone");
 assert(!app.includes('scene:"online"'), "no mode scene is online");
 assert(!app.includes('scene:"friends16"'), "no mode scene is friends16");
 assert(!/peerjs\.min\.js/.test(sw.slice(sw.indexOf("F=["))), "the service worker precache does not list peerjs");
-assert(sw.includes("mlp-v0-6-32"), "service worker cache bumped");
+assert(sw.includes("mlp-v0-6-33"), "service worker cache bumped");
 
 function serve() {
   return new Promise((resolve) => {
