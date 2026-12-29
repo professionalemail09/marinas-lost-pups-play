@@ -74,8 +74,17 @@ async function openScreen(page, id) {
       await new Promise((r) => setTimeout(r, 350));
       if (window.__w14 && __w14.dlg) __w14.dlg = null;
       modal = null;
+      if (scene === "enc") {
+        if (window.__w14 && typeof __w14.leaveEnc === "function") __w14.leaveEnc("world");
+        else setScene("world");
+      }
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await new Promise((r) => setTimeout(r, 280));
+      if (scene === "enc") {
+        if (window.__w14 && typeof __w14.leaveEnc === "function") __w14.leaveEnc("world");
+        else setScene("world");
+        await new Promise((r) => setTimeout(r, 280));
+      }
     });
   }
   return page.evaluate(() => {
