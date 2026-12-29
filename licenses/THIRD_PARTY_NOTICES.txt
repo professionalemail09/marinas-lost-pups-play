@@ -20,30 +20,25 @@ Marina's Lost Pups - Third-party notices
    Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts). SIL Open Font License 1.1.
    Full text: licenses/OFL-Outfit.txt
 
-6. PeerJS (peerjs.min.js) - used only for online duels; loaded on demand.
-   Copyright (c) 2015 Michelle Bu and Eric Zhang. MIT License.
-   Full text: licenses/LICENSE-PeerJS.txt
-   Online duels use the public PeerJS cloud signaling server (0.peerjs.com), subject to its own terms.
-
-7. Park Hunt photographs (assets/parks/ph-01.jpg through ph-63.jpg)
+6. Park Hunt photographs (assets/parks/ph-01.jpg through ph-63.jpg)
    Every photograph is public domain or CC0. Authors, source URLs and licence tags are listed in
    assets/parks/CREDITS.md and assets/parks/credits.json. Credits are not shown on the question
    screen. Typical sources: U.S. National Park Service (U.S. government work, public domain),
    U.S. Geological Survey (public domain), and photographers who dedicated their work to the
    public domain under CC0 (https://creativecommons.org/publicdomain/zero/1.0/).
 
-8. Country terrain images (assets/terrain)
+7. Country terrain images (assets/terrain)
    Derived from Natural Earth (naturalearthdata.com), public domain.
    See assets/terrain/CREDITS.md.
 
-9. Country names, shapes and related geography facts used in World Sniff, Flag Fetch and Globe Hunt
+8. Country names, shapes and related geography facts used in World Sniff, Flag Fetch and Globe Hunt
    Natural Earth (public domain) via the world-atlas package (TopoJSON), ISC licence, © Mike Bostock.
    Additional name data from mledoze/countries is noted in data/trivia/CREDITS.md.
 
-10. QR Code Generator (vendor/qr/qrcode.js)
+9. QR Code Generator (vendor/qr/qrcode.js)
     Copyright (c) 2009 Kazuhiko Arase. MIT License.
     Full text: vendor/qr/qrcode.LICENSE
 
-11. jsQR (vendor/qr/jsQR.js)
+10. jsQR (vendor/qr/jsQR.js)
     Copyright (c) 2017 Cozmo. Apache License 2.0.
     Full text: vendor/qr/jsQR.LICENSE

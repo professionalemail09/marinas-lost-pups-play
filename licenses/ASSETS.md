@@ -17,6 +17,5 @@ in this folder. A short notices list is in `THIRD_PARTY_NOTICES.txt`.
 | `fonts/nunito.woff2` | Nunito | SIL OFL 1.1: `OFL-Nunito.txt` |
 | `fonts/atkinson-400.woff2`, `fonts/atkinson-700.woff2` | Atkinson Hyperlegible | SIL OFL 1.1: `OFL-AtkinsonHyperlegible.txt` |
 | `fonts/outfit.woff2` | Outfit | SIL OFL 1.1: `OFL-Outfit.txt` |
-| `peerjs.min.js` | PeerJS (online duels, loaded on demand) | MIT: `LICENSE-PeerJS.txt` |
 
 Country-shape data bundled as `MLP_GEO` comes from Natural Earth (public domain) via `world-atlas` (ISC, © Mike Bostock).
