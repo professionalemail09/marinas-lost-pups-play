@@ -15,8 +15,10 @@ Max 2 tries per item. A failed item is reverted and the reason is written beside
 - [x] 5. Drop the unused `assets/characters/80s/gear/meta.json` precache entry only if runtime reads `meta.js` alone and tests still pass from the JSON file on disk. Pass: the game still dresses Bear, Kenai, and Marina, `tests/gear-contact.test.js` passes, and `sw15.js` no longer precaches a file the page does not request. If the page or a test fetch requires the precache entry, leave it and record why.
 - [x] 6. Remove unreachable online-room leftovers that the no-online gate already blocks, without changing same-device or nearby play. Pass: `tests/no-online.test.js` and `tests/nearby-lan.test.js` pass, and the mobile QA gate is green.
 - [x] 7. Split a self-contained data block out of `app.v0-6-0.js` into its own script, loaded before the game, with the service worker precache updated. Pass: `app.v0-6-0.js` is smaller, the new file is precached, and the mobile QA gate is green with the same screens.
-- [ ] 8. Remove overwritten dead navigation helpers that no longer run, if the live 3-tab bar and every flagship screen stay the same. Pass: the mobile QA gate is green and Home, Story, and Wardrobe still show Map, Modes, and Home.
+- [x] 8. Remove overwritten dead navigation helpers that no longer run, if the live 3-tab bar and every flagship screen stay the same. Pass: the mobile QA gate is green and Home, Story, and Wardrobe still show Map, Modes, and Home.
 
 ## Log
 
 Baseline before any cleanup: shipped JS and assets measured on `main` at `3f1cd5a`.
+
+All 8 items landed. No item was skipped.
