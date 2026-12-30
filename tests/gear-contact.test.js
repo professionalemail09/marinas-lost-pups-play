@@ -61,7 +61,7 @@ function serve() {
     const portraits = {
       bear: "/assets/characters/80s/bear-80s-avatar.png",
       kenai: "/assets/characters/80s/kenai-80s-avatar.png",
-      marina: "/assets/characters/80s/marina-80s.png",
+      marina: "/assets/characters/80s/marina-80s.webp",
       marinaA: "/assets/characters/80s/marina-80s-avatar.png"
     };
     // Measured pupil pairs, and the face ellipse glow must not paint.

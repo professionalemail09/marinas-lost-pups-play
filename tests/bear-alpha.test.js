@@ -11,8 +11,8 @@ import numpy as np, sys
 root = sys.argv[1]
 files = [
     "bear-80s-avatar.png", "bear-80s-avatar.webp",
-    "bear-80s.png", "bear-80s.webp",
-    "trio-80s.png", "trio-80s.webp",
+    "bear-80s.webp",
+    "trio-80s.webp",
 ]
 backdrop = [np.array([15, 21, 17]), np.array([28, 31, 29])]
 fails = []
