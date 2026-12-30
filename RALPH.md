@@ -8,7 +8,7 @@ Max 2 tries per item. A failed item is reverted and the reason is written beside
 
 ## Checklist
 
-- [ ] 1. Remove unused named park photographs in `assets/parks/` (`acadia.jpg` and the other non-`ph-*.jpg` files). Park Hunt loads `ph-01.jpg` through `ph-63.jpg` only. Pass: those named JPEGs are gone, every `ph-*.jpg` remains, `tests/parkhunt-no-name.test.js` passes, and the mobile QA gate is green.
+- [x] 1. Remove unused named park photographs in `assets/parks/` (`acadia.jpg` and the other non-`ph-*.jpg` files). Park Hunt loads `ph-01.jpg` through `ph-63.jpg` only. Pass: those named JPEGs are gone, every `ph-*.jpg` remains, `tests/parkhunt-no-name.test.js` passes, and the mobile QA gate is green.
 - [ ] 2. Remove unused mode SVG tiles in `assets/modes/`. The menu loads the matching `.webp` files. Pass: no `assets/modes/*.svg` remain, every mode `.webp` remains, and the mobile QA gate is green with the same menu look.
 - [ ] 3. Remove unused full-size character PNGs (`bear-80s.png`, `kenai-80s.png`, `marina-80s.png`, `trio-80s.png`). Runtime portraits load the WebP files. Keep the avatar PNG fallbacks that `sw15.js` precaches. Pass: those four PNGs are gone, tests that opened them read the WebP files instead, and the mobile QA gate is green.
 - [ ] 4. Remove leftover `.netlify` local deploy metadata. It is not loaded by the game. Pass: `.netlify` is gone and `npm test` plus the mobile QA gate stay green.
