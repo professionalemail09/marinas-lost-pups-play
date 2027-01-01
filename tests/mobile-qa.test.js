@@ -25,6 +25,7 @@ const SCREENS = [
   { id: "flagfetch", label: "Flag Fetch" },
   { id: "story", label: "Story" },
   { id: "encounter", label: "Encounter" },
+  { id: "collection", label: "Collection" },
   { id: "wardrobe", label: "Wardrobe" },
   { id: "button", label: "The Button" }
 ];
@@ -59,6 +60,7 @@ async function openScreen(page, id) {
       else if (id === "encounter") {
         setScene("map");
       }
+      else if (id === "collection") setScene("cats");
       else if (id === "worldsniff" || id === "flagfetch" || id === "shapes" || id === "button") startDuel(id);
       else startMode(id);
     } catch (e) {
@@ -74,23 +76,56 @@ async function openScreen(page, id) {
     return { err: null, scene, modal };
   }, id);
   if (opened.err) return opened;
+  if (id === "collection") {
+    await page.evaluate(async () => {
+      save.myCats = [
+        { id: "w_pepper_rescued1", name: "Pepper", breed: "Pepper", pat: "spots", c1: "#9aa3b8", c2: "#6f7790", c3: "#fff", eye: "#ffd84a", wild: "pepper", rar: 2 },
+        { id: "custom_photo_fallback", name: "My Dog", breed: "Photo mix", pat: "spots", c1: "#9aa3b8", c2: "#6f7790", c3: "#fff", eye: "#ffd84a" }
+      ];
+      persist();
+      modal = null;
+      scene = "cats";
+      window.__storyDogsDrawn = [];
+      if (!window.__qaFrame) window.__qaFrame = frame;
+      frame = function () { try { drawCats(0); } catch (e) {} };
+      await new Promise((r) => setTimeout(r, 360));
+      drawCats(0);
+      window.__qaTiles = allCats().map((tile) => {
+        window.__storyDogsDrawn = [];
+        tile.draw(120, 140, 0.55, 0);
+        return { key: tile.key, name: tile.name, drawn: (window.__storyDogsDrawn || []).slice() };
+      });
+      window.__storyDogsDrawn = [];
+      drawCats(0);
+    });
+  }
   if (id === "encounter") {
     await page.evaluate(async () => {
       const explore = (btns || []).find((b) => b.w >= 120 && b.y < 80);
       if (explore && explore.fn) explore.fn();
       modal = null;
       if (window.__w14 && __w14.dlg) __w14.dlg = null;
+      if (scene === "enc" && window.__w14 && typeof __w14.leaveEnc === "function") __w14.leaveEnc("world");
       const sp = window.World14 && World14.SP && (World14.SP.find((row) => row.id === "pepper") || World14.SP[0]);
       if (window.__w14 && typeof __w14.startEnc === "function" && sp) __w14.startEnc(sp);
       else setScene("enc");
-      toast("Curious dogs love toys and new things. Bold is fine.", "#1B4F3C");
-      toast("A wild Pepper appeared!", "#1B4F3C");
-      window.__qaText = [];
       if (!window.__qaTextHooked) {
         const proto = CanvasRenderingContext2D.prototype;
         const fill = proto.fillText;
         proto.fillText = function (s, x, y) {
-          (window.__qaText || (window.__qaText = [])).push({ s: String(s), fill: String(this.fillStyle), x, y });
+          const text = String(s);
+          const metrics = this.measureText(text);
+          const size = parseFloat(String(this.font).match(/(\d+(?:\.\d+)?)px/)) || 12;
+          const width = metrics.width || text.length * size * 0.6;
+          let left = x;
+          if (this.textAlign === "center") left = x - width / 2;
+          else if (this.textAlign === "right" || this.textAlign === "end") left = x - width;
+          (window.__qaText || (window.__qaText = [])).push({
+            s: text,
+            fill: String(this.fillStyle),
+            x, y,
+            box: { x: left, y: y - size * 0.8, w: width, h: size * 1.15 }
+          });
           return fill.apply(this, arguments);
         };
         window.__qaTextHooked = true;
@@ -100,6 +135,9 @@ async function openScreen(page, id) {
         await new Promise((r) => setTimeout(r, 40));
       }
       await new Promise((r) => setTimeout(r, 360));
+      window.__qaText = [];
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => setTimeout(r, 80));
     });
   }
   if (id === "story") {
@@ -127,7 +165,7 @@ async function openScreen(page, id) {
       }
     });
   }
-  return page.evaluate(() => {
+  return page.evaluate((id) => {
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
     const w = canvas.width, h = canvas.height;
@@ -152,9 +190,11 @@ async function openScreen(page, id) {
       boxes,
       toastBoxes: (window.__toastBoxes || []).slice(),
       hint: scene === "enc" ? { x: 14, y: 168, w: W - 28, h: 24 } : null,
-      texts: (window.__qaText || []).slice(-80)
+      texts: (window.__qaText || []).slice(),
+      tiles: id === "collection" ? (window.__qaTiles || (typeof allCats === "function" ? allCats().map((tile) => ({ key: tile.key, name: tile.name, type: tile.type })) : [])) : [],
+      drawn: id === "collection" ? (window.__storyDogsDrawn || []).slice() : []
     };
-  });
+  }, id);
 }
 
 function lin(c) {
@@ -258,6 +298,11 @@ function boxLabel(box, index) {
         const result = await openScreen(page, screen.id);
         const file = path.join(shotDir, tag + "-" + screen.id + ".png");
         await page.screenshot({ path: file, fullPage: false });
+        if (screen.id === "collection") {
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await page.waitForFunction(() => typeof setScene === "function" && typeof startMode === "function" && typeof MODES !== "undefined", { timeout: 20000 });
+          await new Promise((r) => setTimeout(r, 240));
+        }
         shots.push(file);
         if (result.err) failures.push(tag + " " + screen.id + " threw " + result.err);
         if (result.scroll > 1) failures.push(tag + " " + screen.id + " overflow " + result.scroll);
@@ -267,14 +312,56 @@ function boxLabel(box, index) {
         }
         if (screen.id === "home" && result.scene !== "modes") failures.push(tag + " home scene " + result.scene);
         if (screen.id === "wardrobe" && result.scene !== "wardrobe") failures.push(tag + " wardrobe scene " + result.scene);
+        if (screen.id === "wardrobe" || screen.id === "button") {
+          const collectionShot = path.join(shotDir, tag + "-collection.png");
+          if (fs.existsSync(collectionShot) && fs.readFileSync(file).equals(fs.readFileSync(collectionShot))) {
+            failures.push(tag + " " + screen.id + " screenshot still shows the collection");
+          }
+        }
         if (screen.id === "story" && result.scene !== "map" && result.scene !== "world") failures.push(tag + " story scene " + result.scene);
         if (screen.id === "story" && result.modal) failures.push(tag + " story still showing modal " + result.modal);
         if (screen.id === "encounter" && result.scene !== "enc") failures.push(tag + " encounter scene " + result.scene);
+        if (screen.id === "collection") {
+          if (!(result.tiles || []).length) failures.push(tag + " collection tiles missing");
+          const tileKeys = (result.tiles || []).map((tile) => tile.key);
+          if (!tileKeys.includes("rv_Peep") || !tileKeys.includes("r_ginger")) {
+            failures.push(tag + " collection missing Peep tiles");
+          }
+          if (!tileKeys.includes("w_pepper_rescued1") || !tileKeys.includes("custom_photo_fallback")) {
+            failures.push(tag + " collection missing rescued or photo-made tiles");
+          }
+          if ((result.drawn || []).some((row) => row.look !== "bear" && row.look !== "kenai")) {
+            failures.push(tag + " collection drew a non Bear/Kenai dog");
+          }
+          for (const tile of result.tiles || []) {
+            if (tile.key === "lead") continue;
+            if (!(tile.drawn || []).length) failures.push(tag + " collection tile " + tile.key + " drew nothing");
+            if ((tile.drawn || []).some((row) => row.look !== "bear" && row.look !== "kenai")) {
+              failures.push(tag + " collection tile " + tile.key + " drew a non Bear/Kenai dog");
+            }
+          }
+        }
         if (screen.id === "encounter") {
           const hint = result.hint;
           for (const toast of result.toastBoxes || []) {
             if (hint && siblingCollision(toast, hint)) {
               failures.push(tag + " encounter toast overlaps hint " + (toast.s || ""));
+            }
+          }
+          const frameText = (result.texts || []).filter((row) => row.s && row.box && row.s.trim());
+          if (frameText.some((row) => /^#(?:[0-9a-f]{3,8})$/i.test(row.s) || row.s === "#173a6b" || row.s === "#0b706c")) {
+            failures.push(tag + " encounter drew a hex colour as text");
+          }
+          if (frameText.some((row) => /\bcats?\b/i.test(row.s))) {
+            failures.push(tag + " encounter still says cats: " + frameText.filter((row) => /\bcats?\b/i.test(row.s)).map((row) => row.s).join(" | "));
+          }
+          for (let i = 0; i < frameText.length; i++) {
+            for (let j = i + 1; j < frameText.length; j++) {
+              const a = frameText[i], b = frameText[j];
+              if (a.s === b.s && Math.abs(a.x - b.x) < 0.6 && Math.abs(a.y - b.y) < 0.6) continue;
+              if (siblingCollision(a.box, b.box)) {
+                failures.push(tag + " encounter text overlaps " + a.s + " / " + b.s);
+              }
             }
           }
           const secondary = (result.texts || []).filter((row) => /loves|\?\?\?|Common|Uncommon|Rare|Epic|Sassy|Playful|Shy|Lazy/.test(row.s));

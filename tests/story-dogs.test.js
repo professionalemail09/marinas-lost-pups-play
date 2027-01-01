@@ -130,6 +130,33 @@ function serve() {
       assert(String(file.menu || "").startsWith("caseFile"), tag + " Case File did not open: " + file.menu);
       assert(file.drawn.some((row) => String(row.id || "").startsWith("case_")), tag + " Case File did not draw its dog");
       assert(file.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " Case File dog was not Bear or Kenai");
+      const caseText = await page.evaluate(async () => {
+        const proto = CanvasRenderingContext2D.prototype;
+        const fill = proto.fillText;
+        const rows = [];
+        proto.fillText = function (s, x, y) {
+          const m = this.getTransform();
+          const width = this.measureText(String(s)).width;
+          rows.push({
+            s: String(s),
+            fill: String(this.fillStyle),
+            left: m.a * (x - (this.textAlign === "center" ? width / 2 : 0)) + m.e,
+            right: m.a * (x + (this.textAlign === "center" ? width / 2 : width)) + m.e
+          });
+          return fill.apply(this, arguments);
+        };
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        proto.fillText = fill;
+        return rows;
+      });
+      const sniff = caseText.find((row) => /Sniff trail power/.test(row.s));
+      const trail = caseText.find((row) => /clearer trail/.test(row.s));
+      assert(sniff && trail, tag + " Case File sniff lines missing");
+      assert(!/^#f2f6f0$/i.test(sniff.fill) && !/^#f2f6f0$/i.test(trail.fill), tag + " Case File sniff line used the panel colour");
+      const canvasW = await page.evaluate(() => document.querySelector("canvas").width);
+      assert(sniff.left >= 8 && sniff.right <= canvasW - 8, tag + " sniff line overflow " + sniff.left + ".." + sniff.right);
+      assert(trail.left >= 8 && trail.right <= canvasW - 8, tag + " trail line overflow " + trail.left + ".." + trail.right);
+      assert(caseText.some((row) => /Searching for clues|Owner:/.test(row.s)), tag + " Case File details missing");
       await page.screenshot({ path: path.join(shotDir, tag + "-case.png") });
 
       await page.reload({ waitUntil: "domcontentloaded" });
@@ -156,8 +183,18 @@ function serve() {
         wild: "pepper",
         rar: 2
       };
-      await page.evaluate(async (rescued) => {
-        save.myCats = [rescued];
+      const photoDog = {
+        id: "custom_photo_fallback",
+        name: "My Dog",
+        breed: "Photo mix",
+        pat: "spots",
+        c1: "#9aa3b8",
+        c2: "#6f7790",
+        c3: "#fff",
+        eye: "#ffd84a"
+      };
+      await page.evaluate(async (rescued, photoDog) => {
+        save.myCats = [rescued, photoDog];
         persist();
         modal = null;
         window.__storyDogsDrawn = [];
@@ -166,17 +203,47 @@ function serve() {
         while (Date.now() < until && !(window.__storyDogsDrawn || []).some((row) => row.id === rescued.id)) {
           await new Promise((r) => setTimeout(r, 80));
         }
-      }, rescued);
-      const collection = await page.evaluate((rescued) => ({
-        drawn: (window.__storyDogsDrawn || []).slice(),
-        ids: (save.myCats || []).map((row) => row.id),
-        count: (save.myCats || []).length,
-        look: __storyLook(rescued)
-      }), rescued);
-      assert.strictEqual(collection.count, 1, tag + " rescued save count changed");
-      assert.deepStrictEqual(collection.ids, [rescued.id], tag + " rescued save id changed");
+      }, rescued, photoDog);
+      const collection = await page.evaluate((rescued, photoDog) => {
+        const tiles = allCats().map((tile) => {
+          window.__storyDogsDrawn = [];
+          tile.draw(120, 140, 0.55, 0);
+          return {
+            key: tile.key,
+            name: tile.name,
+            type: tile.type,
+            locked: !!tile.locked,
+            drawn: (window.__storyDogsDrawn || []).slice()
+          };
+        });
+        window.__storyDogsDrawn = [];
+        drawCats(0);
+        return {
+          tiles,
+          drawn: (window.__storyDogsDrawn || []).slice(),
+          ids: (save.myCats || []).map((row) => row.id),
+          count: (save.myCats || []).length,
+          look: __storyLook(rescued),
+          photoLook: __storyLook(photoDog)
+        };
+      }, rescued, photoDog);
+      assert.strictEqual(collection.count, 2, tag + " rescued save count changed");
+      assert.deepStrictEqual(collection.ids, [rescued.id, photoDog.id], tag + " rescued save id changed");
       assert(collection.look === "bear" || collection.look === "kenai", tag + " rescued look " + collection.look);
-      assert(collection.drawn.some((row) => row.id === rescued.id), tag + " collection did not draw rescued pup");
+      assert(collection.photoLook === "bear" || collection.photoLook === "kenai", tag + " photo dog look " + collection.photoLook);
+      assert(collection.tiles.length >= 8, tag + " collection tile count " + collection.tiles.length);
+      assert(collection.tiles.some((tile) => tile.key === "r_ginger"), tag + " missing unrescued Peep rescue tile");
+      assert(collection.tiles.some((tile) => tile.key === "rv_Peep"), tag + " missing Peep rival tile");
+      assert(collection.tiles.some((tile) => tile.key === rescued.id), tag + " missing rescued tile");
+      assert(collection.tiles.some((tile) => tile.key === photoDog.id), tag + " missing photo-made tile");
+      for (const tile of collection.tiles) {
+        if (tile.key === "lead") {
+          assert.strictEqual(tile.name, "Bear", tag + " lead tile is not Bear");
+          continue;
+        }
+        assert(tile.drawn.length > 0, tag + " tile " + tile.key + " drew nothing");
+        assert(tile.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " tile " + tile.key + " drew a non Bear/Kenai dog");
+      }
       assert(collection.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " collection drew a non Bear/Kenai dog");
       await page.screenshot({ path: path.join(shotDir, tag + "-collection.png") });
 
@@ -187,18 +254,33 @@ function serve() {
           art.bearA = { complete: false, naturalWidth: 0 };
           art.kenaiA = { complete: false, naturalWidth: 0 };
         }
+      });
+      const fallback = await page.evaluate((rescued, photoDog) => {
+        const tiles = allCats().map((tile) => {
+          window.__storyDogsDrawn = [];
+          tile.draw(120, 140, 0.55, 0);
+          return { key: tile.key, name: tile.name, drawn: (window.__storyDogsDrawn || []).slice() };
+        });
         window.__storyDogsDrawn = [];
         drawCats(0);
-      });
-      const fallback = await page.evaluate((rescued) => ({
-        drawn: (window.__storyDogsDrawn || []).slice(),
-        ids: (save.myCats || []).map((row) => row.id),
-        count: (save.myCats || []).length
-      }), rescued);
-      assert.strictEqual(fallback.count, 1, tag + " fallback changed save count");
-      assert.deepStrictEqual(fallback.ids, [rescued.id], tag + " fallback changed save id");
+        return {
+          tiles,
+          drawn: (window.__storyDogsDrawn || []).slice(),
+          ids: (save.myCats || []).map((row) => row.id),
+          count: (save.myCats || []).length
+        };
+      }, rescued, photoDog);
+      assert.strictEqual(fallback.count, 2, tag + " fallback changed save count");
+      assert.deepStrictEqual(fallback.ids, [rescued.id, photoDog.id], tag + " fallback changed save id");
+      for (const tile of fallback.tiles) {
+        if (tile.key === "lead") continue;
+        assert(tile.drawn.length > 0, tag + " fallback tile " + tile.key + " drew nothing");
+        assert(tile.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " fallback tile " + tile.key + " drew a generic dog");
+      }
       assert(fallback.drawn.some((row) => row.id === rescued.id && row.fallback), tag + " fallback path did not draw rescued pup");
-      assert(fallback.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " fallback drew a generic dog");
+      assert(fallback.tiles.some((tile) => tile.key === photoDog.id && (tile.drawn || []).some((row) => row.fallback)), tag + " photo-made fallback did not draw");
+      assert(fallback.tiles.some((tile) => tile.key === "rv_Peep" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " Peep fallback was not Bear or Kenai");
+      assert(fallback.tiles.some((tile) => tile.key === "r_ginger" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " unrescued fallback was not Bear or Kenai");
       await page.screenshot({ path: path.join(shotDir, tag + "-collection-fallback.png") });
       await page.evaluate(() => {
         const art = window.__art80 && __art80.img;
