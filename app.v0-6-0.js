@@ -1374,3 +1374,52 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
   root.__closet.crop=cropRect;
   root.__closet.layoutTile=layoutTile;
 })();
+
+;(function(){
+  if(typeof window==="undefined")return;
+  function speciesOf(sp){
+    if(!sp||!window.World14)return null;
+    if(sp.id&&Array.isArray(World14.SP)){
+      for(var i=0;i<World14.SP.length;i++) if(World14.SP[i]&&World14.SP[i].id===sp.id) return World14.SP[i];
+    }
+    var caseZ=sp.caseZ;
+    if(caseZ==null&&typeof sp.id==="string"&&sp.id.indexOf("case_")===0) caseZ=+sp.id.slice(5);
+    if(caseZ!=null&&Array.isArray(World14.CASES)&&World14.CASES[caseZ]) return World14.CASES[caseZ];
+    if(Array.isArray(World14.CASES)){
+      for(var c=0;c<World14.CASES.length;c++) if(World14.CASES[c]===sp) return sp;
+    }
+    return null;
+  }
+  function lookOf(sp){
+    var hit=speciesOf(sp);
+    if(!hit)return null;
+    var tag=String(hit.br||sp.br||hit.n||sp.n||"");
+    if(/kenai/i.test(tag))return"kenai";
+    if(/bear/i.test(tag))return"bear";
+    var id=String(hit.id||sp.id||hit.n||""), h=0;
+    for(var i=0;i<id.length;i++) h=(h*33+id.charCodeAt(i))>>>0;
+    return (h%2)?"kenai":"bear";
+  }
+  window.__storyLook=lookOf;
+  window.__storyDogsDrawn=[];
+  function ready(im){return im&&im.complete&&im.naturalWidth>0}
+  function paint(sp,opt){
+    var who=lookOf(sp);
+    if(!who)return false;
+    var art=window.__art80&&__art80.img;
+    var im=art&&(who==="kenai"?art.kenaiA:art.bearA);
+    if(!ready(im)||typeof ctx==="undefined"||!ctx)return false;
+    var h=who==="kenai"?96:86;
+    ctx.save();
+    if(opt&&opt.sil) ctx.globalAlpha=0.45;
+    ctx.drawImage(im,-h/2,46-h,h,h);
+    ctx.restore();
+    window.__storyDogsDrawn.push({id:sp.id,look:who,sil:!!(opt&&opt.sil)});
+    if(window.__storyDogsDrawn.length>80) window.__storyDogsDrawn.shift();
+    return true;
+  }
+  var prevCat=typeof catRig==="function"?catRig:null;
+  var prevDog=typeof dogRig==="function"?dogRig:null;
+  if(prevCat) catRig=function(sp,opt){if(paint(sp,opt||{}))return;return prevCat(sp,opt)};
+  if(prevDog) dogRig=function(sp,opt){if(paint(sp,opt||{}))return;return prevDog(sp,opt)};
+})();
