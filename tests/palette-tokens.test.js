@@ -58,6 +58,10 @@ assert(typeof app.includes("flatten") === "boolean");
 assert(contrast("#3E4A63", "#FFFFFF") >= 4.5, "slot ink contrast on white");
 assert(contrast("#3E4A63", "#F2F6F0") >= 4.5, "slot ink contrast on page bg");
 assert(contrast("#2B3550", "#FFFFFF") >= 4.5, "body ink contrast stays above 4.5");
+for (const light of ["#FFC978", "#FFC98A", "#F2B45A", "#FBE3C4", "#DCEBDD"]) {
+  assert(contrast("#FFFFFF", light) < 4.5, "white text on light token " + light + " must stay below 4.5");
+  assert(contrast("#2B3550", light) >= 4.5, "dark ink on light token " + light);
+}
 
 (async () => {
   const server = await serve();

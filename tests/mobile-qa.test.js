@@ -24,6 +24,7 @@ const SCREENS = [
   { id: "shapes", label: "Shape Sniffer" },
   { id: "flagfetch", label: "Flag Fetch" },
   { id: "story", label: "Story" },
+  { id: "encounter", label: "Encounter" },
   { id: "wardrobe", label: "Wardrobe" },
   { id: "button", label: "The Button" }
 ];
@@ -55,6 +56,9 @@ async function openScreen(page, id) {
       if (id === "home") setScene("modes");
       else if (id === "wardrobe") setScene("wardrobe");
       else if (id === "story") setScene("map");
+      else if (id === "encounter") {
+        setScene("map");
+      }
       else if (id === "worldsniff" || id === "flagfetch" || id === "shapes" || id === "button") startDuel(id);
       else startMode(id);
     } catch (e) {
@@ -62,10 +66,42 @@ async function openScreen(page, id) {
     }
     if (id !== "story") modal = null;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await new Promise((r) => setTimeout(r, id === "story" ? 2400 : 280));
+    await new Promise((r) => setTimeout(r, id === "story" || id === "encounter" ? 2400 : 360));
+    const fadeUntil = Date.now() + 800;
+    while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+      await new Promise((r) => setTimeout(r, 40));
+    }
     return { err: null, scene, modal };
   }, id);
   if (opened.err) return opened;
+  if (id === "encounter") {
+    await page.evaluate(async () => {
+      const explore = (btns || []).find((b) => b.w >= 120 && b.y < 80);
+      if (explore && explore.fn) explore.fn();
+      modal = null;
+      if (window.__w14 && __w14.dlg) __w14.dlg = null;
+      const sp = window.World14 && World14.SP && (World14.SP.find((row) => row.id === "pepper") || World14.SP[0]);
+      if (window.__w14 && typeof __w14.startEnc === "function" && sp) __w14.startEnc(sp);
+      else setScene("enc");
+      toast("Curious dogs love toys and new things. Bold is fine.", "#1B4F3C");
+      toast("A wild Pepper appeared!", "#1B4F3C");
+      window.__qaText = [];
+      if (!window.__qaTextHooked) {
+        const proto = CanvasRenderingContext2D.prototype;
+        const fill = proto.fillText;
+        proto.fillText = function (s, x, y) {
+          (window.__qaText || (window.__qaText = [])).push({ s: String(s), fill: String(this.fillStyle), x, y });
+          return fill.apply(this, arguments);
+        };
+        window.__qaTextHooked = true;
+      }
+      const fadeUntil = Date.now() + 800;
+      while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      await new Promise((r) => setTimeout(r, 360));
+    });
+  }
   if (id === "story") {
     await page.evaluate(async () => {
       const explore = (btns || []).find((b) => b.w >= 120 && b.y < 80);
@@ -79,11 +115,15 @@ async function openScreen(page, id) {
         else setScene("world");
       }
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      await new Promise((r) => setTimeout(r, 280));
+      await new Promise((r) => setTimeout(r, 360));
       if (scene === "enc") {
         if (window.__w14 && typeof __w14.leaveEnc === "function") __w14.leaveEnc("world");
         else setScene("world");
-        await new Promise((r) => setTimeout(r, 280));
+        await new Promise((r) => setTimeout(r, 360));
+      }
+      const fadeUntil = Date.now() + 800;
+      while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+        await new Promise((r) => setTimeout(r, 40));
       }
     });
   }
@@ -109,9 +149,35 @@ async function openScreen(page, id) {
       canvasCss: { w: canvas.clientWidth, h: canvas.clientHeight },
       inner: { w: window.innerWidth, h: window.innerHeight },
       painted: nonzero,
-      boxes
+      boxes,
+      toastBoxes: (window.__toastBoxes || []).slice(),
+      hint: scene === "enc" ? { x: 14, y: 168, w: W - 28, h: 24 } : null,
+      texts: (window.__qaText || []).slice(-80)
     };
   });
+}
+
+function lin(c) {
+  c /= 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+function lumRgb(r, g, b) {
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function parseColor(fill) {
+  const s = String(fill || "").trim();
+  if (s[0] === "#" && (s.length === 7 || s.length === 4)) {
+    const hex = s.length === 4 ? "#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : s;
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  return m ? [+m[1], +m[2], +m[3]] : null;
+}
+function contrastRgb(a, b) {
+  const L1 = lumRgb(a[0], a[1], a[2]), L2 = lumRgb(b[0], b[1], b[2]);
+  const hi = Math.max(L1, L2), lo = Math.min(L1, L2);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 function overlaps(a, b) {
@@ -203,6 +269,29 @@ function boxLabel(box, index) {
         if (screen.id === "wardrobe" && result.scene !== "wardrobe") failures.push(tag + " wardrobe scene " + result.scene);
         if (screen.id === "story" && result.scene !== "map" && result.scene !== "world") failures.push(tag + " story scene " + result.scene);
         if (screen.id === "story" && result.modal) failures.push(tag + " story still showing modal " + result.modal);
+        if (screen.id === "encounter" && result.scene !== "enc") failures.push(tag + " encounter scene " + result.scene);
+        if (screen.id === "encounter") {
+          const hint = result.hint;
+          for (const toast of result.toastBoxes || []) {
+            if (hint && siblingCollision(toast, hint)) {
+              failures.push(tag + " encounter toast overlaps hint " + (toast.s || ""));
+            }
+          }
+          const secondary = (result.texts || []).filter((row) => /loves|\?\?\?|Common|Uncommon|Rare|Epic|Sassy|Playful|Shy|Lazy/.test(row.s));
+          if (!secondary.length) failures.push(tag + " encounter secondary text missing");
+          for (const row of secondary) {
+            const rgb = parseColor(row.fill);
+            if (!rgb) {
+              failures.push(tag + " encounter text color unreadable " + row.s + " " + row.fill);
+              continue;
+            }
+            const onWhite = contrastRgb(rgb, [255, 255, 255]);
+            const onPanel = contrastRgb(rgb, [242, 246, 240]);
+            if (onWhite < 4.5 || onPanel < 4.5) {
+              failures.push(tag + " encounter contrast " + row.s + " " + row.fill + " " + onWhite.toFixed(2));
+            }
+          }
+        }
         {
           const boxes = result.boxes || [];
           for (let i = 0; i < boxes.length; i++) {

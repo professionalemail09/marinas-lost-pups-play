@@ -71,6 +71,11 @@ function serve() {
         while (Date.now() < until && !(window.__storyDogsDrawn || []).length) {
           await new Promise((r) => setTimeout(r, 120));
         }
+        const fadeUntil = Date.now() + 800;
+        while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        await new Promise((r) => setTimeout(r, 80));
       });
       const mapDraw = await page.evaluate(() => ({
         scene,
@@ -94,7 +99,11 @@ function serve() {
         if (window.__w14 && typeof __w14.startEnc === "function") __w14.startEnc(sp);
         else if (window.World14T && World14T.startEnc) World14T.startEnc(sp);
         else setScene("enc");
-        await new Promise((r) => setTimeout(r, 500));
+        const fadeUntil = Date.now() + 800;
+        while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        await new Promise((r) => setTimeout(r, 360));
       });
       const enc = await page.evaluate(() => ({
         scene,
@@ -134,6 +143,71 @@ function serve() {
       }));
       assert.deepStrictEqual(loaded.cats, ["oreo", "bean", "pepper"], tag + " save/load lost species ids");
       assert.deepStrictEqual(loaded.names, mapDraw.names, tag + " save/load changed species names");
+
+      const rescued = {
+        id: "w_pepper_rescued1",
+        name: "Pepper",
+        breed: "Pepper",
+        pat: "spots",
+        c1: "#9aa3b8",
+        c2: "#6f7790",
+        c3: "#fff",
+        eye: "#ffd84a",
+        wild: "pepper",
+        rar: 2
+      };
+      await page.evaluate(async (rescued) => {
+        save.myCats = [rescued];
+        persist();
+        modal = null;
+        window.__storyDogsDrawn = [];
+        frame = function () { try { drawCats(0); } catch (e) {} };
+        const until = Date.now() + 1500;
+        while (Date.now() < until && !(window.__storyDogsDrawn || []).some((row) => row.id === rescued.id)) {
+          await new Promise((r) => setTimeout(r, 80));
+        }
+      }, rescued);
+      const collection = await page.evaluate((rescued) => ({
+        drawn: (window.__storyDogsDrawn || []).slice(),
+        ids: (save.myCats || []).map((row) => row.id),
+        count: (save.myCats || []).length,
+        look: __storyLook(rescued)
+      }), rescued);
+      assert.strictEqual(collection.count, 1, tag + " rescued save count changed");
+      assert.deepStrictEqual(collection.ids, [rescued.id], tag + " rescued save id changed");
+      assert(collection.look === "bear" || collection.look === "kenai", tag + " rescued look " + collection.look);
+      assert(collection.drawn.some((row) => row.id === rescued.id), tag + " collection did not draw rescued pup");
+      assert(collection.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " collection drew a non Bear/Kenai dog");
+      await page.screenshot({ path: path.join(shotDir, tag + "-collection.png") });
+
+      await page.evaluate(() => {
+        const art = window.__art80 && __art80.img;
+        window.__artBackup = art ? { bearA: art.bearA, kenaiA: art.kenaiA } : null;
+        if (art) {
+          art.bearA = { complete: false, naturalWidth: 0 };
+          art.kenaiA = { complete: false, naturalWidth: 0 };
+        }
+        window.__storyDogsDrawn = [];
+        drawCats(0);
+      });
+      const fallback = await page.evaluate((rescued) => ({
+        drawn: (window.__storyDogsDrawn || []).slice(),
+        ids: (save.myCats || []).map((row) => row.id),
+        count: (save.myCats || []).length
+      }), rescued);
+      assert.strictEqual(fallback.count, 1, tag + " fallback changed save count");
+      assert.deepStrictEqual(fallback.ids, [rescued.id], tag + " fallback changed save id");
+      assert(fallback.drawn.some((row) => row.id === rescued.id && row.fallback), tag + " fallback path did not draw rescued pup");
+      assert(fallback.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " fallback drew a generic dog");
+      await page.screenshot({ path: path.join(shotDir, tag + "-collection-fallback.png") });
+      await page.evaluate(() => {
+        const art = window.__art80 && __art80.img;
+        if (art && window.__artBackup) {
+          art.bearA = window.__artBackup.bearA;
+          art.kenaiA = window.__artBackup.kenaiA;
+        }
+      });
+
       assert.deepStrictEqual(errors, [], tag + " page errors: " + errors.join(" | "));
       await page.close();
       console.log(tag, "story dogs", mapped.count, "species, map", mapDraw.drawn.length, "draws");
