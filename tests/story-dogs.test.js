@@ -90,7 +90,7 @@ function serve() {
       assert(mapDraw.drawn.length > 0, tag + " map drew no Story dogs");
       assert(mapDraw.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " map drew a non Bear/Kenai dog");
       assert.deepStrictEqual(mapDraw.cats, ["oreo", "bean", "pepper"], tag + " saved ids changed");
-      assert(mapDraw.names.every(Boolean), tag + " species names missing: " + mapDraw.names.join(","));
+      assert(mapDraw.names.every((name) => name === "Bear" || name === "Kenai"), tag + " species names " + mapDraw.names.join(","));
       await page.screenshot({ path: path.join(shotDir, tag + "-map.png") });
       await page.evaluate(async () => {
         setScene("world");
