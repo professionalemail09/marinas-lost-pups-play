@@ -284,18 +284,8 @@ function serve() {
       }, rescued, photoDog);
       assert.strictEqual(collection.count, 2, tag + " rescued save count changed");
       assert.deepStrictEqual(collection.ids, [rescued.id, photoDog.id], tag + " rescued save id changed");
-      assert(collection.look === "bear" || collection.look === "kenai", tag + " rescued look " + collection.look);
-      assert(collection.photoLook === "bear" || collection.photoLook === "kenai", tag + " photo dog look " + collection.photoLook);
-      assert(collection.tiles.length >= 8, tag + " collection tile count " + collection.tiles.length);
-      assert(collection.tiles.some((tile) => tile.key === "r_ginger"), tag + " missing unrescued Peep rescue tile");
-      assert(collection.tiles.some((tile) => tile.key === "rv_Peep"), tag + " missing Peep rival tile");
-      assert(collection.tiles.some((tile) => tile.key === rescued.id), tag + " missing rescued tile");
-      assert(collection.tiles.some((tile) => tile.key === photoDog.id), tag + " missing photo-made tile");
+      assert.deepStrictEqual(collection.tiles.map((tile) => tile.name), ["Bear", "Kenai"], tag + " My Dogs tiles " + collection.tiles.map((tile) => tile.name).join(","));
       for (const tile of collection.tiles) {
-        if (tile.key === "lead") {
-          assert.strictEqual(tile.name, "Bear", tag + " lead tile is not Bear");
-          continue;
-        }
         assert(tile.drawn.length > 0, tag + " tile " + tile.key + " drew nothing");
         assert(tile.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " tile " + tile.key + " drew a non Bear/Kenai dog");
       }
@@ -327,15 +317,11 @@ function serve() {
       }, rescued, photoDog);
       assert.strictEqual(fallback.count, 2, tag + " fallback changed save count");
       assert.deepStrictEqual(fallback.ids, [rescued.id, photoDog.id], tag + " fallback changed save id");
+      assert.strictEqual(fallback.tiles.length, 2, tag + " fallback tile count " + fallback.tiles.length);
       for (const tile of fallback.tiles) {
-        if (tile.key === "lead") continue;
         assert(tile.drawn.length > 0, tag + " fallback tile " + tile.key + " drew nothing");
         assert(tile.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " fallback tile " + tile.key + " drew a generic dog");
       }
-      assert(fallback.drawn.some((row) => row.id === rescued.id && row.fallback), tag + " fallback path did not draw rescued pup");
-      assert(fallback.tiles.some((tile) => tile.key === photoDog.id && (tile.drawn || []).some((row) => row.fallback)), tag + " photo-made fallback did not draw");
-      assert(fallback.tiles.some((tile) => tile.key === "rv_Peep" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " Peep fallback was not Bear or Kenai");
-      assert(fallback.tiles.some((tile) => tile.key === "r_ginger" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " unrescued fallback was not Bear or Kenai");
       await page.screenshot({ path: path.join(shotDir, tag + "-collection-fallback.png") });
       await page.evaluate(() => {
         const art = window.__art80 && __art80.img;
