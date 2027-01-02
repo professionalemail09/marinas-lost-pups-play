@@ -1559,3 +1559,127 @@ Birthday party:CAKE,CANDLES,BALLOON,PRESENTS|Shepherd breeds:GERMAN,AUSTRALIAN,B
   }
   window.__dogName=showName;
 })();
+(function(){
+  if(typeof drawModes!=="function")return;
+  var hideMode={mlp_chick:1,rescue:1};
+  var hideDuel={chick:1,thief:1,hair:1,nip:1};
+  var sections=[
+    {title:"Play",items:[
+      {id:"story",n:"Story",h:"Rescue route and Zoomies."},
+      {id:"mlp_worldsniff",n:"World Sniff",h:"Name the country shape."},
+      {id:"mlp_shapes",n:"Shape Sniffer",h:"Name the outline."},
+      {id:"mlp_flagfetch",n:"Flag Fetch",h:"Name the flag."},
+      {id:"mlp_button",n:"The Button",h:"Just hit the button."},
+      {id:"mlp_chess",n:"Chess",h:"Play Bear or a friend."},
+      {id:"mlp_sniff",n:"Sniff Trail",h:"Follow the scent."},
+      {id:"mlp_agil",n:"Agility Course",h:"Jump, weave, tunnel."},
+      {id:"mlp_bones",n:"Bones Ball",h:"Bounce the ball."},
+      {id:"mlp_squeaky",n:"Squeaky Frenzy",h:"Grab the toys."},
+      {id:"boss16",n:"Boss Battles",h:"Fight with your pups."},
+      {id:"duels",n:"Funny Duels",h:"Silly 1v1 games."}
+    ]},
+    {title:"Learn",items:[
+      {id:"mlp_packgroups",n:"Pack Groups",h:"Sort four secret packs."},
+      {id:"mlp_numberless",n:"Numberless",h:"Crack the equation."},
+      {id:"m_word",n:"Word Hunt",h:"Guess the five-letter word."},
+      {id:"mlp_frazzle",n:"Frazzle",h:"Untangle the word."},
+      {id:"mlp_globehunt",n:"Globe Hunt",h:"Follow distance clues."},
+      {id:"mlp_parkhunt",n:"Park Hunt",h:"Name the park photo."},
+      {id:"mlp_citysniff",n:"City Sniff",h:"Pick the city from a clue."},
+      {id:"mlp_fetch",n:"Fetch! Quiz",h:"Buzz in and answer."}
+    ]},
+    {title:"Extras",items:[
+      {id:"wardrobe",n:"Wardrobe",h:"Hats, colors, and capes."},
+      {id:"photo",n:"Photo Mode",h:"Pose and save a picture."},
+      {id:"cafe",n:"Pup Cafe",h:"Decorate and earn coins."},
+      {id:"coop",n:"Co-op Zoomies",h:"Clear a box with Kenai."},
+      {id:"posse",n:"Pup Posse",h:"Weekly goal on this phone."},
+      {id:"streak",n:"Daily Rewards",h:"Come back for the streak."},
+      {id:"nearby",n:"Nearby",h:"Two phones, same Wi-Fi."}
+    ]}
+  ];
+  function openItem(id){
+    sfx("click");
+    if(id==="story"){if(window.v042Story)v042Story();return}
+    if(id==="duels"){setScene("duels");return}
+    startMode(id,{panel:!0});
+  }
+  function fit(label,max,size,weight){
+    var fs=size;
+    ctx.font=weight+" "+fs+'px "DM Sans",sans-serif';
+    while(fs>11&&ctx.measureText(label).width>max){fs-=1;ctx.font=weight+" "+fs+'px "DM Sans",sans-serif'}
+    return fs;
+  }
+  drawModes=function(){
+    bg();
+    header("Game Modes",null);
+    try{gear(W-58,18,"modes")}catch(e){}
+    var top=92,bottom=H-108,gap=10,pad=12;
+    var cardW=Math.floor((W-pad*2-gap)/2),cardH=86;
+    var y=top-scrollOff,content=0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,86,W,Math.max(40,H-96-86));
+    ctx.clip();
+    sections.forEach(function(section){
+      txt(section.title,pad,y+16,15,"#1B4F3C",null,"left",700);
+      y+=28;content+=28;
+      section.items.forEach(function(item,index){
+        if(hideMode[item.id])return;
+        var col=index%2;
+        var x=pad+col*(cardW+gap);
+        if(col===0&&index>0){y+=cardH+gap;content+=cardH+gap}
+        if(index===0){content+=cardH}
+        if(y<86||y+cardH>H-100)return;
+        rr(x,y,cardW,cardH,16);
+        ctx.fillStyle="#FFFFFF";
+        ctx.fill();
+        ctx.lineWidth=2;
+        ctx.strokeStyle="#D5E3D8";
+        ctx.stroke();
+        var icon=34,ix=x+12,iy=y+12;
+        var iconKey={story:"mode_worldtour",mlp_worldsniff:"mode_worldsniff",mlp_shapes:"mode_shapes",mlp_flagfetch:"mode_flagfetch",mlp_button:"mode_button",mlp_chess:"mode_chess",mlp_sniff:"mode_sniff",mlp_agil:"mode_agility",mlp_bones:"mode_bones",mlp_squeaky:"mode_squeaky",boss16:"mode_boss",duels:"mode_zoomies",mlp_packgroups:"mode_packgroups",mlp_numberless:"mode_numberless",m_word:"mode_word",mlp_frazzle:"mode_frazzle",mlp_globehunt:"mode_globehunt",mlp_parkhunt:"mode_parkhunt",mlp_citysniff:"mode_citysniff",mlp_fetch:"mode_fetch",wardrobe:"mode_wardrobe",photo:"mode_photo",cafe:"mode_cafe",coop:"mode_coop",posse:"mode_posse",streak:"mode_streak",nearby:"mode_nearby"}[item.id];
+        var im=typeof imgs!=="undefined"&&iconKey?imgs[iconKey]:null;
+        rr(ix,iy,icon,icon,8);
+        ctx.fillStyle="#E7F2EB";
+        ctx.fill();
+        if(im&&im.complete&&im.naturalWidth){
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect?ctx.roundRect(ix,iy,icon,icon,8):ctx.rect(ix,iy,icon,icon);
+          ctx.clip();
+          ctx.drawImage(im,ix,iy,icon,icon);
+          ctx.restore();
+        }else{
+          txt(item.n.charAt(0),ix+icon/2,iy+icon/2+1,16,"#1B4F3C",null,"center",700);
+        }
+        var textX=ix+icon+8,textW=cardW-(textX-x)-10;
+        var nameSize=fit(item.n,textW,15,700);
+        txt(item.n,textX,y+24,nameSize,"#1B4F3C",null,"left",700);
+        var hintSize=fit(item.h,cardW-24,12,600);
+        txt(item.h,x+12,y+64,hintSize,"#3E4A63",null,"left",600);
+        btns.push({x:x,y:y,w:cardW,h:cardH,fn:function(){openItem(item.id)}});
+      });
+      y+=cardH+16;content+=16;
+    });
+    ctx.restore();
+    var view=bottom-top;
+    scrollOff=Math.max(0,Math.min(scrollOff,Math.max(0,content-view+24)));
+    navBar();
+  };
+  if(typeof drawDuels==="function"&&typeof DUELS!=="undefined"){
+    var prevDuels=drawDuels;
+    drawDuels=function(){
+      var saved=DUELS.slice();
+      var kept=saved.filter(function(duel){return !hideDuel[duel.id]});
+      DUELS.length=0;
+      for(var k=0;k<kept.length;k++)DUELS.push(kept[k]);
+      try{return prevDuels.apply(this,arguments)}
+      finally{
+        DUELS.length=0;
+        for(var i=0;i<saved.length;i++)DUELS.push(saved[i]);
+      }
+    };
+  }
+  window.__modePicker={hideMode:hideMode,hideDuel:hideDuel,sections:sections};
+})();
