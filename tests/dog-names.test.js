@@ -11,24 +11,20 @@ const puppeteer = require("/tmp/node_modules/puppeteer-core");
 
 const DOG_NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, "dog-name-originals.json"), "utf8"));
 
-function famousBits() {
+const ALLOWED_EXACT = new Set([
+  "Shelter names:BUDDY,LUNA,MAX,DAISY",
+  "Pup names for black dogs:SHADOW,DUSK,COAL,INK"
+]);
+
+function famousExact() {
   const data = JSON.parse(fs.readFileSync(path.join(root, "data/trivia/famous-dogs.json"), "utf8"));
-  const bits = [];
+  const bits = new Set();
   (function walk(value) {
-    if (typeof value === "string") bits.push(value);
+    if (typeof value === "string") bits.add(value);
     else if (Array.isArray(value)) value.forEach(walk);
     else if (value && typeof value === "object") Object.values(value).forEach(walk);
   })(data);
   return bits;
-}
-
-function placeNames() {
-  const app = fs.readFileSync(path.join(root, "app.v0-6-0.js"), "utf8");
-  const names = new Set();
-  for (const match of app.matchAll(/\{n:"([^"]+)",f:"ph-/g)) names.add(match[1]);
-  for (const match of app.matchAll(/\{n:"([^"]+)",c:\[/g)) names.add(match[1]);
-  for (const match of app.matchAll(/city:"([^"]+)"/g)) names.add(match[1]);
-  return names;
 }
 
 function jsStrings(src) {
@@ -39,14 +35,18 @@ function jsStrings(src) {
     if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
     if (c === "/" && src[i + 1] === "*") { i += 2; while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++; i += 2; continue; }
     if (c === '"' || c === "'" || c === "`") {
-      const q = c; i++;
+      const q = c;
+      const start = i;
+      const before = src.slice(Math.max(0, i - 24), i);
+      i++;
       let s = "";
       while (i < src.length) {
         if (src[i] === "\\") { s += src[i + 1] || ""; i += 2; continue; }
         if (src[i] === q) { i++; break; }
         s += src[i++];
       }
-      out.push(s);
+      const after = src.slice(i, i + 8);
+      out.push({ s, before, after, start });
       continue;
     }
     if (c === "/" && src[i + 1] !== "/" && src[i + 1] !== "*") {
@@ -67,10 +67,61 @@ function jsStrings(src) {
   return out;
 }
 
-function scanStatic() {
+function internalId(entry) {
+  const s = entry.s;
+  if (/^[a-z0-9_./-]+\.(?:webp|png|jpg|jpeg|js|json|woff2)$/.test(s)) return true;
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return true;
+  if (/^\s*:/.test(entry.after) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
+  if (/"?(?:id|outcome|mode|wild|src|file|kind|slot|key|item|pat)"?\s*:\s*$/.test(entry.before) && /^[a-z0-9_./-]+$/.test(s)) return true;
+  if (/(?:case|===|!==|==)\s*$/.test(entry.before) && /^[a-z0-9_]+$/.test(s)) return true;
+  if (/\[\s*$/.test(entry.before) && /^[a-z0-9_]+$/.test(s) && /^,"/.test(entry.after)) return true;
+  if (/[A-Za-z_$][\w$]*\(\s*$/.test(entry.before) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
+  if (/[,[]\s*$/.test(entry.before) && /^[a-z]+$/.test(s) && /^[",\]]/.test(entry.after)) return true;
+  if (/\.(?:owned|drops)\b/.test(entry.before) && /^[a-z0-9_]+$/.test(s)) return true;
+  return false;
+}
+
+function placeRecord(entry) {
+  if (/(?:\bn|city)\s*:\s*$/.test(entry.before)) return true;
+  const src = entry.src || "";
+  const at = entry.start;
+  if (at == null) return false;
+  const window = src.slice(Math.max(0, at - 420), at);
+  return /new Set\(\["Yellowstone"/.test(window);
+}
+
+function wordListId(entry, src) {
+  if (!/^[a-z]+$/.test(entry.s)) return false;
+  const at = src.indexOf('"' + entry.s + '"');
+  if (at < 0) return false;
+  const window = src.slice(Math.max(0, at - 80), at);
+  return /(?:easy|medium|hard|FRAZZLE|words)\b[^"]*$/.test(window) || /(?:^|[,[])\s*$/.test(entry.before) && /word/i.test(window);
+}
+
+function scanEntries(entries, label) {
   const names = DOG_NAMES.slice().sort((a, b) => b.length - a.length || a.localeCompare(b));
-  const famous = famousBits();
-  const places = placeNames();
+  const famous = famousExact();
+  const hits = [];
+  for (const entry of entries) {
+    const raw = typeof entry === "string" ? entry : entry.s;
+    const parts = raw.split(/[|\n]/);
+    for (const part of parts) {
+      const s = part.trim();
+      if (!s) continue;
+      if (ALLOWED_EXACT.has(s) || ALLOWED_EXACT.has(raw.trim())) continue;
+      if (famous.has(s) || famous.has(raw.trim())) continue;
+      if (typeof entry !== "string" && internalId(entry) && s === entry.s) continue;
+      if (typeof entry !== "string" && placeRecord(entry) && s === entry.s) continue;
+      for (const name of names) {
+        const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
+        if (re.test(s)) { hits.push(label + ": " + name + " in " + s.slice(0, 120)); break; }
+      }
+    }
+  }
+  return hits;
+}
+
+function scanStatic() {
   const files = [
     "app.v0-6-0.js", "host-lines.js", "content.json", "manifest.json",
     "assets/characters/80s/manifest.json", "assets/characters/80s/gear/meta.json", "assets/characters/80s/gear/meta.js"
@@ -78,23 +129,19 @@ function scanStatic() {
   const hits = [];
   for (const file of files) {
     const src = fs.readFileSync(path.join(root, file), "utf8");
-    for (const raw of jsStrings(src)) {
-      const parts = raw.includes("|") ? raw.split("|") : [raw];
-      for (const part of parts) {
-        const s = part.trim();
-        if (!s) continue;
-        if (/shelter names:buddy,luna,max,daisy/i.test(s)) continue;
-        if (famous.some((bit) => bit.length > 2 && s.includes(bit))) continue;
-        if (places.has(s)) continue;
-        if (/^[a-z0-9_./-]+$/.test(s)) continue;
-        for (const name of names) {
-          const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
-          if (re.test(s)) { hits.push(file + ": " + name + " in " + s.slice(0, 120)); break; }
-        }
-      }
-    }
+    const entries = jsStrings(src).map((entry) => Object.assign(entry, { src }));
+    hits.push(...scanEntries(entries, file));
   }
   assert.deepStrictEqual(hits, [], "static dog-name scan: " + hits.slice(0, 12).join(" | "));
+
+  const planted = scanEntries(["Max met Inky"], "planted");
+  assert(planted.length > 0, "planted string Max met Inky must fail the scan");
+  const lowered = scanEntries(["inky"], "planted");
+  assert(lowered.length > 0, "displayed lowercase name inky must fail the scan");
+  const place = scanEntries(["Glacier"], "planted");
+  assert(place.length > 0, "a displayed place-like dog name must fail the scan");
+  const allowed = scanEntries(["Shelter names:BUDDY,LUNA,MAX,DAISY", "Pup names for black dogs:SHADOW,DUSK,COAL,INK", "Max"], "allowed");
+  assert.deepStrictEqual(allowed, [], "exact allowed trivia and word categories must pass: " + allowed.join(" | "));
 }
 
 function serve() {
@@ -114,7 +161,7 @@ function serve() {
 
 function namedDog(text) {
   const shown = String(text || "");
-  if (/shelter names:buddy,luna,max,daisy/i.test(shown)) return null;
+  if (shown === "Shelter names:BUDDY,LUNA,MAX,DAISY" || shown === "Pup names for black dogs:SHADOW,DUSK,COAL,INK") return null;
   for (const name of DOG_NAMES) {
     const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
     if (re.test(shown)) return name;
