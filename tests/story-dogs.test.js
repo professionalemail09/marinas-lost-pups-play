@@ -92,6 +92,17 @@ function serve() {
       assert.deepStrictEqual(mapDraw.cats, ["oreo", "bean", "pepper"], tag + " saved ids changed");
       assert(mapDraw.names.every(Boolean), tag + " species names missing: " + mapDraw.names.join(","));
       await page.screenshot({ path: path.join(shotDir, tag + "-map.png") });
+      await page.evaluate(async () => {
+        setScene("world");
+        await new Promise((r) => setTimeout(r, 90));
+      });
+      await page.screenshot({ path: path.join(shotDir, tag + "-map-fade.png") });
+      await page.evaluate(async () => {
+        const fadeUntil = Date.now() + 800;
+        while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      });
 
       await page.evaluate(async () => {
         window.__storyDogsDrawn = [];
@@ -113,6 +124,50 @@ function serve() {
       assert(enc.drawn.length > 0, tag + " encounter drew no dog");
       assert(enc.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " encounter dog was not Bear or Kenai");
       await page.screenshot({ path: path.join(shotDir, tag + "-enc.png") });
+      const toastClear = await page.evaluate(async () => {
+        const tip = { x: 14, y: 168, w: W - 28, h: 24 };
+        const hits = (boxes, dog) => {
+          const bad = [];
+          for (const box of boxes || []) {
+            if (box.y < tip.y + tip.h && box.y + box.h > tip.y) bad.push("tip:" + box.s);
+            if (dog && box.x < dog.x + dog.w && box.x + box.w > dog.x && box.y < dog.y + dog.h && box.y + box.h > dog.y) bad.push("dog:" + box.s);
+          }
+          return bad;
+        };
+        if (window.__w14 && __w14.E) __w14.E.react = 0.5;
+        if (typeof toast === "function") {
+          toast("Nice and slow.", "#1B4F3C");
+          toast("Kenai is watching.", "#1B4F3C");
+        }
+        const samples = [];
+        for (let i = 0; i < 8; i++) {
+          await new Promise((r) => requestAnimationFrame(r));
+          samples.push({ boxes: (window.__toastBoxes || []).slice(), dog: window.__encDogBox || null, bad: hits(window.__toastBoxes, window.__encDogBox) });
+        }
+        await new Promise((r) => setTimeout(r, 80));
+        const two = { boxes: (window.__toastBoxes || []).slice(), dog: window.__encDogBox || null, bad: hits(window.__toastBoxes, window.__encDogBox) };
+        return { samples, two };
+      });
+      assert(toastClear.two.boxes.length >= 2, tag + " encounter did not keep two toasts");
+      assert(toastClear.two.dog, tag + " encounter dog box missing");
+      assert.deepStrictEqual(toastClear.two.bad, [], tag + " encounter toasts covered the tip or dog: " + toastClear.two.bad.join(", "));
+      assert(toastClear.samples.every((row) => row.bad.length === 0), tag + " encounter toasts covered the tip or dog while sliding");
+      await page.screenshot({ path: path.join(shotDir, tag + "-enc-toasts.png") });
+      const thirdToast = await page.evaluate(async () => {
+        if (typeof toast === "function") toast("Stay with Bear.", "#1B4F3C");
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const boxes = (window.__toastBoxes || []).slice();
+        const dog = window.__encDogBox || null;
+        const tip = { y: 168, h: 24 };
+        const bad = [];
+        for (const box of boxes) {
+          if (box.y < tip.y + tip.h && box.y + box.h > tip.y) bad.push("tip:" + box.s);
+          if (dog && box.x < dog.x + dog.w && box.x + box.w > dog.x && box.y < dog.y + dog.h && box.y + box.h > dog.y) bad.push("dog:" + box.s);
+        }
+        return { boxes, dog, bad };
+      });
+      assert(thirdToast.boxes.length >= 3, tag + " encounter did not keep a third toast");
+      assert.deepStrictEqual(thirdToast.bad, [], tag + " third encounter toast covered the tip or dog: " + thirdToast.bad.join(", "));
 
       await page.evaluate(async () => {
         if (window.__w14 && __w14.leaveEnc) __w14.leaveEnc("world");
@@ -282,6 +337,58 @@ function serve() {
       assert(fallback.tiles.some((tile) => tile.key === "rv_Peep" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " Peep fallback was not Bear or Kenai");
       assert(fallback.tiles.some((tile) => tile.key === "r_ginger" && (tile.drawn || []).some((row) => row.look === "bear" || row.look === "kenai")), tag + " unrescued fallback was not Bear or Kenai");
       await page.screenshot({ path: path.join(shotDir, tag + "-collection-fallback.png") });
+      await page.evaluate(() => {
+        const art = window.__art80 && __art80.img;
+        if (art && window.__artBackup) {
+          art.bearA = window.__artBackup.bearA;
+          art.kenaiA = window.__artBackup.kenaiA;
+        }
+      });
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.World14 && window.__w14 && window.World14T && window.__storyLook, { timeout: 20000 });
+      const zoomies = await page.evaluate(async () => {
+        const art = window.__art80 && __art80.img;
+        if (art && window.__artBackup) {
+          art.bearA = window.__artBackup.bearA;
+          art.kenaiA = window.__artBackup.kenaiA;
+        }
+        const sp = World14.SP.find((row) => row.caseZ != null) || World14.SP[0];
+        if (window.__w14 && typeof __w14.startEnc === "function") __w14.startEnc(sp);
+        if (window.World14T && typeof World14T.secure === "function") World14T.secure();
+        window.__storyDogsDrawn = [];
+        await new Promise((r) => setTimeout(r, 700));
+        return {
+          scene,
+          mode: typeof G !== "undefined" && G && G.L && G.L.mode,
+          drawn: (window.__storyDogsDrawn || []).slice()
+        };
+      });
+      assert(zoomies.drawn.some((row) => row.id === "zoomies"), tag + " Zoomies drew no dog: " + zoomies.scene + " " + zoomies.mode);
+      assert(zoomies.drawn.every((row) => row.look === "bear" || row.look === "kenai"), tag + " Zoomies dog was not Bear or Kenai");
+      await page.screenshot({ path: path.join(shotDir, tag + "-zoomies.png") });
+
+      const missing = await page.evaluate(async () => {
+        const art = window.__art80 && __art80.img;
+        window.__artBackup = art ? { bearA: art.bearA, kenaiA: art.kenaiA } : null;
+        if (art) {
+          art.bearA = { complete: false, naturalWidth: 0 };
+          art.kenaiA = { complete: false, naturalWidth: 0 };
+        }
+        window.__storyDogsDrawn = [];
+        if (typeof drawLead === "function") drawLead(80, 120, 1, { t: 0 });
+        setScene("wardrobe");
+        modal = null;
+        await new Promise((r) => setTimeout(r, 200));
+        catRig(null, { t: 0 });
+        catRig({}, { t: 0 });
+        dogRig(null, { t: 0 });
+        dogRig({}, { t: 0 });
+        return (window.__storyDogsDrawn || []).slice();
+      });
+      assert(missing.length > 0, tag + " missing-portrait fallback drew nothing");
+      assert(missing.every((row) => row.look === "bear" || row.look === "kenai"), tag + " missing-portrait fallback was not Bear or Kenai");
+      assert(missing.some((row) => row.fallback), tag + " missing-portrait path did not use the fallback");
       await page.evaluate(() => {
         const art = window.__art80 && __art80.img;
         if (art && window.__artBackup) {

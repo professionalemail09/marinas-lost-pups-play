@@ -26,6 +26,7 @@ const SCREENS = [
   { id: "story", label: "Story" },
   { id: "encounter", label: "Encounter" },
   { id: "collection", label: "Collection" },
+  { id: "zoomies", label: "Zoomies" },
   { id: "wardrobe", label: "Wardrobe" },
   { id: "button", label: "The Button" }
 ];
@@ -61,6 +62,7 @@ async function openScreen(page, id) {
         setScene("map");
       }
       else if (id === "collection") setScene("cats");
+      else if (id === "zoomies") setScene("map");
       else if (id === "worldsniff" || id === "flagfetch" || id === "shapes" || id === "button") startDuel(id);
       else startMode(id);
     } catch (e) {
@@ -87,7 +89,7 @@ async function openScreen(page, id) {
       scene = "cats";
       window.__storyDogsDrawn = [];
       if (!window.__qaFrame) window.__qaFrame = frame;
-      frame = function () { try { drawCats(0); } catch (e) {} };
+      frame = function () { drawCats(0); };
       await new Promise((r) => setTimeout(r, 360));
       drawCats(0);
       window.__qaTiles = allCats().map((tile) => {
@@ -140,6 +142,23 @@ async function openScreen(page, id) {
       await new Promise((r) => setTimeout(r, 80));
     });
   }
+  if (id === "zoomies") {
+    await page.evaluate(async () => {
+      const explore = (btns || []).find((b) => b.w >= 120 && b.y < 80);
+      if (explore && explore.fn) explore.fn();
+      modal = null;
+      if (window.__w14 && __w14.dlg) __w14.dlg = null;
+      const sp = window.World14 && World14.SP && (World14.SP.find((row) => row.caseZ != null) || World14.SP[0]);
+      if (window.__w14 && typeof __w14.startEnc === "function" && sp) __w14.startEnc(sp);
+      if (window.World14T && typeof World14T.secure === "function") World14T.secure();
+      window.__storyDogsDrawn = [];
+      const fadeUntil = Date.now() + 800;
+      while (Date.now() < fadeUntil && window.__sceneFade && window.__sceneFade.active) {
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    });
+  }
   if (id === "story") {
     await page.evaluate(async () => {
       const explore = (btns || []).find((b) => b.w >= 120 && b.y < 80);
@@ -189,10 +208,11 @@ async function openScreen(page, id) {
       painted: nonzero,
       boxes,
       toastBoxes: (window.__toastBoxes || []).slice(),
+      dogBox: scene === "enc" ? (window.__encDogBox || null) : null,
       hint: scene === "enc" ? { x: 14, y: 168, w: W - 28, h: 24 } : null,
       texts: (window.__qaText || []).slice(),
       tiles: id === "collection" ? (window.__qaTiles || (typeof allCats === "function" ? allCats().map((tile) => ({ key: tile.key, name: tile.name, type: tile.type })) : [])) : [],
-      drawn: id === "collection" ? (window.__storyDogsDrawn || []).slice() : []
+      drawn: id === "collection" || id === "zoomies" ? (window.__storyDogsDrawn || []).slice() : []
     };
   }, id);
 }
@@ -321,6 +341,14 @@ function boxLabel(box, index) {
         if (screen.id === "story" && result.scene !== "map" && result.scene !== "world") failures.push(tag + " story scene " + result.scene);
         if (screen.id === "story" && result.modal) failures.push(tag + " story still showing modal " + result.modal);
         if (screen.id === "encounter" && result.scene !== "enc") failures.push(tag + " encounter scene " + result.scene);
+        if (screen.id === "zoomies") {
+          if (!(result.drawn || []).some((row) => row.id === "zoomies" && (row.look === "bear" || row.look === "kenai"))) {
+            failures.push(tag + " zoomies did not draw Bear or Kenai");
+          }
+          if ((result.drawn || []).some((row) => row.look !== "bear" && row.look !== "kenai")) {
+            failures.push(tag + " zoomies drew a non Bear/Kenai dog");
+          }
+        }
         if (screen.id === "collection") {
           if (!(result.tiles || []).length) failures.push(tag + " collection tiles missing");
           const tileKeys = (result.tiles || []).map((tile) => tile.key);
@@ -346,6 +374,9 @@ function boxLabel(box, index) {
           for (const toast of result.toastBoxes || []) {
             if (hint && siblingCollision(toast, hint)) {
               failures.push(tag + " encounter toast overlaps hint " + (toast.s || ""));
+            }
+            if (result.dogBox && siblingCollision(toast, result.dogBox)) {
+              failures.push(tag + " encounter toast overlaps dog " + (toast.s || ""));
             }
           }
           const frameText = (result.texts || []).filter((row) => row.s && row.box && row.s.trim());

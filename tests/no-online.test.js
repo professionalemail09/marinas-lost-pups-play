@@ -20,7 +20,7 @@ assert(!app.includes("Host a Room"), "host-a-room copy is gone");
 assert(!app.includes('scene:"online"'), "no mode scene is online");
 assert(!app.includes('scene:"friends16"'), "no mode scene is friends16");
 assert(!/peerjs\.min\.js/.test(sw.slice(sw.indexOf("F=["))), "the service worker precache does not list peerjs");
-assert(sw.includes("mlp-v0-6-35"), "service worker cache bumped");
+assert(sw.includes("mlp-v0-6-36"), "service worker cache bumped");
 
 function serve() {
   return new Promise((resolve) => {
