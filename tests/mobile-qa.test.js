@@ -54,6 +54,8 @@ async function openScreen(page, id) {
     modal = null;
     scrollOff = 0;
     window.__inStory = 0;
+    if (typeof floaters !== "undefined") floaters.length = 0;
+    if (typeof toasts !== "undefined") toasts.length = 0;
     try {
       if (id === "home") setScene("modes");
       else if (id === "wardrobe") setScene("wardrobe");
@@ -352,17 +354,13 @@ function boxLabel(box, index) {
         if (screen.id === "collection") {
           if (!(result.tiles || []).length) failures.push(tag + " collection tiles missing");
           const tileKeys = (result.tiles || []).map((tile) => tile.key);
-          if (!tileKeys.includes("rv_Peep") || !tileKeys.includes("r_ginger")) {
-            failures.push(tag + " collection missing Peep tiles");
-          }
-          if (!tileKeys.includes("w_pepper_rescued1") || !tileKeys.includes("custom_photo_fallback")) {
-            failures.push(tag + " collection missing rescued or photo-made tiles");
+          if (tileKeys.length !== 2 || tileKeys[0] !== "lead" || tileKeys[1] !== "kenai") {
+            failures.push(tag + " collection tiles " + tileKeys.join(","));
           }
           if ((result.drawn || []).some((row) => row.look !== "bear" && row.look !== "kenai")) {
             failures.push(tag + " collection drew a non Bear/Kenai dog");
           }
           for (const tile of result.tiles || []) {
-            if (tile.key === "lead") continue;
             if (!(tile.drawn || []).length) failures.push(tag + " collection tile " + tile.key + " drew nothing");
             if ((tile.drawn || []).some((row) => row.look !== "bear" && row.look !== "kenai")) {
               failures.push(tag + " collection tile " + tile.key + " drew a non Bear/Kenai dog");
