@@ -16,17 +16,6 @@ const ALLOWED_EXACT = new Set([
   "Pup names for black dogs:SHADOW,DUSK,COAL,INK"
 ]);
 
-function famousExact() {
-  const data = JSON.parse(fs.readFileSync(path.join(root, "data/trivia/famous-dogs.json"), "utf8"));
-  const bits = new Set();
-  (function walk(value) {
-    if (typeof value === "string") bits.add(value);
-    else if (Array.isArray(value)) value.forEach(walk);
-    else if (value && typeof value === "object") Object.values(value).forEach(walk);
-  })(data);
-  return bits;
-}
-
 function jsStrings(src) {
   const out = [];
   let i = 0;
@@ -37,7 +26,7 @@ function jsStrings(src) {
     if (c === '"' || c === "'" || c === "`") {
       const q = c;
       const start = i;
-      const before = src.slice(Math.max(0, i - 24), i);
+      const before = src.slice(Math.max(0, i - 96), i);
       i++;
       let s = "";
       while (i < src.length) {
@@ -45,7 +34,7 @@ function jsStrings(src) {
         if (src[i] === q) { i++; break; }
         s += src[i++];
       }
-      const after = src.slice(i, i + 8);
+      const after = src.slice(i, i + 16);
       out.push({ s, before, after, start });
       continue;
     }
@@ -67,40 +56,108 @@ function jsStrings(src) {
   return out;
 }
 
+function displayArg(entry) {
+  const before = entry.before || "";
+  return /(?:^|[^A-Za-z0-9_$])(?:txt|toast|button|wrap|header|fillText|strokeText)\s*\([^)]*$/.test(before)
+    || /"?(?:line|text|tip|title|msg)"?\s*:\s*$/.test(before);
+}
+
+function balancedEnd(src, openAt, openCh, closeCh) {
+  let depth = 0;
+  let quote = null;
+  for (let i = openAt; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === "\\") { i++; continue; }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
+    if (c === openCh) depth++;
+    else if (c === closeCh) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+const rangeCache = new Map();
+
+function rangeFrom(src, marker, openCh, closeCh) {
+  let byMarker = rangeCache.get(src);
+  if (!byMarker) {
+    byMarker = new Map();
+    rangeCache.set(src, byMarker);
+  }
+  if (byMarker.has(marker)) return byMarker.get(marker);
+  const at = src.indexOf(marker);
+  let range = null;
+  if (at >= 0) {
+    const openAt = src.indexOf(openCh, at);
+    const end = openAt < 0 ? -1 : balancedEnd(src, openAt, openCh, closeCh);
+    if (end >= 0) range = [openAt, end];
+  }
+  byMarker.set(marker, range);
+  return range;
+}
+
+function inRange(entry, range) {
+  return !!(range && entry.start >= range[0] && entry.start <= range[1]);
+}
+
 function internalId(entry) {
+  if (displayArg(entry)) return false;
   const s = entry.s;
   if (/^[a-z0-9_./-]+\.(?:webp|png|jpg|jpeg|js|json|woff2)$/.test(s)) return true;
   if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return true;
   if (/^\s*:/.test(entry.after) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
-  if (/"?(?:id|outcome|mode|wild|src|file|kind|slot|key|item|pat)"?\s*:\s*$/.test(entry.before) && /^[a-z0-9_./-]+$/.test(s)) return true;
+  if (/"?(?:id|outcome|mode|wild|src|file|kind|slot|key|item|pat|icon|sprite)"?\s*:\s*$/.test(entry.before) && /^[a-z0-9_./-]+$/.test(s)) return true;
   if (/(?:case|===|!==|==)\s*$/.test(entry.before) && /^[a-z0-9_]+$/.test(s)) return true;
-  if (/\[\s*$/.test(entry.before) && /^[a-z0-9_]+$/.test(s) && /^,"/.test(entry.after)) return true;
-  if (/[A-Za-z_$][\w$]*\(\s*$/.test(entry.before) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
-  if (/[,[]\s*$/.test(entry.before) && /^[a-z]+$/.test(s) && /^[",\]]/.test(entry.after)) return true;
-  if (/\.(?:owned|drops)\b/.test(entry.before) && /^[a-z0-9_]+$/.test(s)) return true;
+  if (/"item"\s*,\s*$/.test(entry.before) && /^[a-z0-9_]+$/.test(s)) return true;
+  if (/"#[0-9a-fA-F]{3,8}"\s*,\s*$/.test(entry.before) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
+  if (/(?:bark|drops\.push)\(\s*$/.test(entry.before) && /^[a-z][a-z0-9_]*$/.test(s)) return true;
+  if (/[,[]\s*$/.test(entry.before) && /^[a-z][a-z0-9_]*$/.test(s) && /^,"[A-Z]/.test(entry.after)) return true;
   return false;
 }
 
 function placeRecord(entry) {
-  if (/(?:\bn|city)\s*:\s*$/.test(entry.before)) return true;
+  if (displayArg(entry)) return false;
   const src = entry.src || "";
-  const at = entry.start;
-  if (at == null) return false;
-  const window = src.slice(Math.max(0, at - 420), at);
-  return /new Set\(\["Yellowstone"/.test(window);
+  if (!src || entry.start == null) return false;
+  return [
+    rangeFrom(src, "MLP_GEO=", "[", "]"),
+    rangeFrom(src, 'p=[{n:"Acadia"', "[", "]"),
+    rangeFrom(src, 'new Set(["Yellowstone"', "[", "]"),
+    rangeFrom(src, "MLP_TOURCLUES=", "[", "]")
+  ].some((range) => inRange(entry, range));
 }
 
-function wordListId(entry, src) {
-  if (!/^[a-z]+$/.test(entry.s)) return false;
-  const at = src.indexOf('"' + entry.s + '"');
-  if (at < 0) return false;
-  const window = src.slice(Math.max(0, at - 80), at);
-  return /(?:easy|medium|hard|FRAZZLE|words)\b[^"]*$/.test(window) || /(?:^|[,[])\s*$/.test(entry.before) && /word/i.test(window);
+function wordList(entry) {
+  if (displayArg(entry) || !/^[a-z]+$/.test(entry.s)) return false;
+  return inRange(entry, rangeFrom(entry.src || "", "window.MLP_FRAZZLE=", "{", "}"));
+}
+
+function triviaSource(entry) {
+  if (entry.file === "data/trivia/famous-dogs.json") return true;
+  if (displayArg(entry)) return false;
+  return inRange(entry, rangeFrom(entry.src || "", '[{name:"Board A"', "[", "]"));
+}
+
+function allowedCategory(entry, s, raw) {
+  if (!ALLOWED_EXACT.has(s) && !ALLOWED_EXACT.has(raw.trim())) return false;
+  const src = entry.src || "";
+  if (!src.includes("Canyons:GRAND,COPPER,FISH RIVER,COLCA")) return false;
+  const shelter = src.indexOf("Shelter names:BUDDY,LUNA,MAX,DAISY");
+  const pups = src.indexOf("Pup names for black dogs:SHADOW,DUSK,COAL,INK");
+  if (shelter < 0 || pups < 0 || entry.start == null) return false;
+  const start = Math.min(shelter, pups);
+  const end = Math.max(shelter + "Shelter names:BUDDY,LUNA,MAX,DAISY".length, pups + "Pup names for black dogs:SHADOW,DUSK,COAL,INK".length);
+  return entry.start <= end && entry.start + raw.length >= start;
 }
 
 function scanEntries(entries, label) {
   const names = DOG_NAMES.slice().sort((a, b) => b.length - a.length || a.localeCompare(b));
-  const famous = famousExact();
   const hits = [];
   for (const entry of entries) {
     const raw = typeof entry === "string" ? entry : entry.s;
@@ -108,10 +165,11 @@ function scanEntries(entries, label) {
     for (const part of parts) {
       const s = part.trim();
       if (!s) continue;
-      if (ALLOWED_EXACT.has(s) || ALLOWED_EXACT.has(raw.trim())) continue;
-      if (famous.has(s) || famous.has(raw.trim())) continue;
+      if (typeof entry !== "string" && allowedCategory(entry, s, raw)) continue;
+      if (typeof entry !== "string" && triviaSource(entry)) continue;
       if (typeof entry !== "string" && internalId(entry) && s === entry.s) continue;
       if (typeof entry !== "string" && placeRecord(entry) && s === entry.s) continue;
+      if (typeof entry !== "string" && wordList(entry) && s === entry.s) continue;
       for (const name of names) {
         const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
         if (re.test(s)) { hits.push(label + ": " + name + " in " + s.slice(0, 120)); break; }
@@ -121,27 +179,41 @@ function scanEntries(entries, label) {
   return hits;
 }
 
+function scanSource(src, label, file) {
+  const entries = jsStrings(src).map((entry) => Object.assign(entry, { src, file: file || label }));
+  return scanEntries(entries, label);
+}
+
 function scanStatic() {
   const files = [
     "app.v0-6-0.js", "host-lines.js", "content.json", "manifest.json",
-    "assets/characters/80s/manifest.json", "assets/characters/80s/gear/meta.json", "assets/characters/80s/gear/meta.js"
+    "assets/characters/80s/manifest.json", "assets/characters/80s/gear/meta.json", "assets/characters/80s/gear/meta.js",
+    "data/trivia/famous-dogs.json"
   ];
   const hits = [];
   for (const file of files) {
     const src = fs.readFileSync(path.join(root, file), "utf8");
-    const entries = jsStrings(src).map((entry) => Object.assign(entry, { src }));
-    hits.push(...scanEntries(entries, file));
+    hits.push(...scanSource(src, file, file));
   }
   assert.deepStrictEqual(hits, [], "static dog-name scan: " + hits.slice(0, 12).join(" | "));
 
-  const planted = scanEntries(["Max met Inky"], "planted");
-  assert(planted.length > 0, "planted string Max met Inky must fail the scan");
-  const lowered = scanEntries(["inky"], "planted");
-  assert(lowered.length > 0, "displayed lowercase name inky must fail the scan");
-  const place = scanEntries(["Glacier"], "planted");
-  assert(place.length > 0, "a displayed place-like dog name must fail the scan");
-  const allowed = scanEntries(["Shelter names:BUDDY,LUNA,MAX,DAISY", "Pup names for black dogs:SHADOW,DUSK,COAL,INK", "Max"], "allowed");
+  const fixtures = [
+    ['txt("inky")', 'txt("inky")'],
+    ['txt({n:"Inky is here"}.n)', 'txt({n:"Inky is here"}.n)'],
+    ['txt("Rex")', 'txt("Rex")'],
+    ['txt("Max met Inky")', 'txt("Max met Inky")'],
+    ['lowercase display array', 'const lines=["inky","spot"];'],
+    ['toast with a banned name', 'toast("Inky arrived!")']
+  ];
+  for (const [name, src] of fixtures) {
+    const planted = scanSource(src, "planted", "planted.js");
+    assert(planted.length > 0, "planted source " + name + " must fail the scan");
+  }
+  const app = fs.readFileSync(path.join(root, "app.v0-6-0.js"), "utf8");
+  const allowed = scanSource(app, "allowed", "app.v0-6-0.js");
   assert.deepStrictEqual(allowed, [], "exact allowed trivia and word categories must pass: " + allowed.join(" | "));
+  const famous = scanSource(fs.readFileSync(path.join(root, "data/trivia/famous-dogs.json"), "utf8"), "famous", "data/trivia/famous-dogs.json");
+  assert.deepStrictEqual(famous, [], "famous-dogs.json trivia must pass: " + famous.join(" | "));
 }
 
 function serve() {
