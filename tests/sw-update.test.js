@@ -94,12 +94,12 @@ function serve(getOverride) {
       };
     });
     assert(first.controller && first.controller.includes("sw15.js"), "sw15 controls the page");
-    assert(first.keys.includes("mlp-v0-6-39"), "current cache is open: " + first.keys.join(","));
+    assert(first.keys.includes("mlp-v0-6-40"), "current cache is open: " + first.keys.join(","));
 
     let loads = 0;
     page.on("load", () => { loads += 1; });
 
-    override = sw15.replace("mlp-v0-6-39", "mlp-v0-6-39b") + "\n// update-probe\n";
+    override = sw15.replace("mlp-v0-6-40", "mlp-v0-6-40b") + "\n// update-probe\n";
     await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration();
       await reg.update();
@@ -109,7 +109,7 @@ function serve(getOverride) {
     let sawNewCache = false;
     while (Date.now() - updateWait < 25000) {
       try {
-        sawNewCache = await page.evaluate(async () => (await caches.keys()).includes("mlp-v0-6-39b"));
+        sawNewCache = await page.evaluate(async () => (await caches.keys()).includes("mlp-v0-6-40b"));
       } catch (e) {
         sawNewCache = false;
       }
@@ -130,8 +130,8 @@ function serve(getOverride) {
       };
     });
     assert(after.controller && after.controller.includes("sw15.js"), "still controlled after update");
-    assert(after.keys.includes("mlp-v0-6-39b"), "new cache activated: " + after.keys.join(","));
-    assert(!after.keys.includes("mlp-v0-6-39"), "old version cache removed: " + after.keys.join(","));
+    assert(after.keys.includes("mlp-v0-6-40b"), "new cache activated: " + after.keys.join(","));
+    assert(!after.keys.includes("mlp-v0-6-40"), "old version cache removed: " + after.keys.join(","));
     assert(loads <= 2, "reload loop: saw " + loads + " load events after the update");
     assert(after.scene === "modes" || after.scene, "game still running after update");
 

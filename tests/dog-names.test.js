@@ -9,16 +9,93 @@ const root = path.join(__dirname, "..");
 const chrome = process.env.CHROME || "/usr/local/bin/google-chrome";
 const puppeteer = require("/tmp/node_modules/puppeteer-core");
 
-const DOG_NAMES = [
-  "Biscuit", "Pepper", "Waffles", "Juniper", "Rocket", "Maple", "Noodle", "Ziggy", "Pickles",
-  "Clover", "Hazel", "Tank", "Poppy", "Bandit", "Olive", "Bruno", "Nugget", "Luna", "Scrappy",
-  "Cinnamon", "Rufus", "Daisy", "Moose", "Pretzel", "Willow", "Bolt", "Tofu", "Kona", "Peanut",
-  "Archie", "Mocha", "Rosie", "Sarge", "Dumpling", "Ollie", "Tilly", "Gizmo", "Basil", "Remy",
-  "Fudge", "Sprocket", "Mabel", "Chewie", "Rolo", "Pip", "Banjo", "Sunny", "Duke", "Bean",
-  "Peep", "Mochi", "Oreo", "Pumpkin", "Muffin"
-];
+const DOG_NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, "dog-name-originals.json"), "utf8"));
 
-const ALLOW = [/Biscuit Making/g, /Moon Biscuit/g, /Sunny Bedding/g, /Sunny Park/g, /Fish Tank/g, /Rocket Boots/g];
+function famousBits() {
+  const data = JSON.parse(fs.readFileSync(path.join(root, "data/trivia/famous-dogs.json"), "utf8"));
+  const bits = [];
+  (function walk(value) {
+    if (typeof value === "string") bits.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  })(data);
+  return bits;
+}
+
+function placeNames() {
+  const app = fs.readFileSync(path.join(root, "app.v0-6-0.js"), "utf8");
+  const names = new Set();
+  for (const match of app.matchAll(/\{n:"([^"]+)",f:"ph-/g)) names.add(match[1]);
+  for (const match of app.matchAll(/\{n:"([^"]+)",c:\[/g)) names.add(match[1]);
+  for (const match of app.matchAll(/city:"([^"]+)"/g)) names.add(match[1]);
+  return names;
+}
+
+function jsStrings(src) {
+  const out = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; continue; }
+    if (c === "/" && src[i + 1] === "*") { i += 2; while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++; i += 2; continue; }
+    if (c === '"' || c === "'" || c === "`") {
+      const q = c; i++;
+      let s = "";
+      while (i < src.length) {
+        if (src[i] === "\\") { s += src[i + 1] || ""; i += 2; continue; }
+        if (src[i] === q) { i++; break; }
+        s += src[i++];
+      }
+      out.push(s);
+      continue;
+    }
+    if (c === "/" && src[i + 1] !== "/" && src[i + 1] !== "*") {
+      const before = src.slice(Math.max(0, i - 12), i);
+      if (/[=(:,!&|?{};\[]\s*$/.test(before) || /return\s*$/.test(before)) {
+        i++;
+        while (i < src.length) {
+          if (src[i] === "\\") { i += 2; continue; }
+          if (src[i] === "[") { i++; while (i < src.length && src[i] !== "]") { if (src[i] === "\\") i++; i++; } }
+          if (src[i] === "/") { i++; while (i < src.length && /[a-z]/i.test(src[i])) i++; break; }
+          i++;
+        }
+        continue;
+      }
+    }
+    i++;
+  }
+  return out;
+}
+
+function scanStatic() {
+  const names = DOG_NAMES.slice().sort((a, b) => b.length - a.length || a.localeCompare(b));
+  const famous = famousBits();
+  const places = placeNames();
+  const files = [
+    "app.v0-6-0.js", "host-lines.js", "content.json", "manifest.json",
+    "assets/characters/80s/manifest.json", "assets/characters/80s/gear/meta.json", "assets/characters/80s/gear/meta.js"
+  ];
+  const hits = [];
+  for (const file of files) {
+    const src = fs.readFileSync(path.join(root, file), "utf8");
+    for (const raw of jsStrings(src)) {
+      const parts = raw.includes("|") ? raw.split("|") : [raw];
+      for (const part of parts) {
+        const s = part.trim();
+        if (!s) continue;
+        if (/shelter names:buddy,luna,max,daisy/i.test(s)) continue;
+        if (famous.some((bit) => bit.length > 2 && s.includes(bit))) continue;
+        if (places.has(s)) continue;
+        if (/^[a-z0-9_./-]+$/.test(s)) continue;
+        for (const name of names) {
+          const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
+          if (re.test(s)) { hits.push(file + ": " + name + " in " + s.slice(0, 120)); break; }
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(hits, [], "static dog-name scan: " + hits.slice(0, 12).join(" | "));
+}
 
 function serve() {
   return new Promise((resolve) => {
@@ -36,10 +113,11 @@ function serve() {
 }
 
 function namedDog(text) {
-  let shown = String(text || "");
-  for (const rule of ALLOW) shown = shown.replace(rule, " ");
+  const shown = String(text || "");
+  if (/shelter names:buddy,luna,max,daisy/i.test(shown)) return null;
   for (const name of DOG_NAMES) {
-    if (new RegExp("\\b" + name + "\\b").test(shown)) return name;
+    const re = new RegExp("(^|[^A-Za-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i");
+    if (re.test(shown)) return name;
   }
   return null;
 }
@@ -49,6 +127,7 @@ function overlaps(a, b) {
 }
 
 (async () => {
+  scanStatic();
   const server = await serve();
   const origin = "http://127.0.0.1:" + server.address().port;
   const browser = await puppeteer.launch({
@@ -89,7 +168,9 @@ function overlaps(a, b) {
           { id: "w_bean_rescued1", name: "Bean", breed: "Bean", pat: "solid", c1: "#c4a574", wild: "bean" }
         ];
         save.cats = ["oreo", "bean", "pepper", "biscuit"];
+        save.activeCat = "w_pepper_rescued1";
         persist();
+        const lead = typeof leadName === "function" ? leadName() : null;
         setScene("modes"); modal = null; await snap();
         setScene("wardrobe"); modal = null; await snap();
         setScene("cats"); modal = null; await snap();
@@ -151,9 +232,30 @@ function overlaps(a, b) {
 
         proto.fillText = fill;
         proto.strokeText = stroke;
-        return { lines: [...new Set(lines)], zoom, kenaiZoom, species: World14.SP.map((row) => row.n), cases: World14.CASES.map((row) => row.n) };
+        setScene("modes");
+        toasts.length = 0;
+        toastQ.length = 0;
+        toast("Carry one"); toast("Carry two"); toast("Carry three"); toast("Carry four");
+        const carriedBefore = toasts.length;
+        const encSp = World14.SP.find((row) => row.id === "oreo") || World14.SP[0];
+        if (window.__w14 && __w14.startEnc) __w14.startEnc(encSp);
+        const carried = { scene, visible: toasts.map((row) => row.s), queued: toastQ.map((row) => row.s) };
+        for (let i = 0; i < 8; i++) toast("Extra " + i);
+        const queue = { visible: toasts.length, queued: toastQ.map((row) => row.s) };
+
+        proto.fillText = fill;
+        proto.strokeText = stroke;
+        return { lines: [...new Set(lines)], zoom, kenaiZoom, lead, carriedBefore, carried, queue, species: World14.SP.map((row) => row.n), cases: World14.CASES.map((row) => row.n) };
       });
 
+      assert(seen.lead === "Bear" || seen.lead === "Kenai", tag + " lead name " + seen.lead);
+      assert(seen.carriedBefore === 4, tag + " carried toast setup " + seen.carriedBefore);
+      assert(seen.carried.scene === "enc", tag + " carried toasts left encounter");
+      assert(seen.carried.visible.length <= 3, tag + " carried toasts stayed visible: " + seen.carried.visible.join(" | "));
+      assert(seen.carried.queued.includes("Carry four"), tag + " carried toast was not queued: " + seen.carried.queued.join(" | "));
+      assert(seen.queue.visible <= 3, tag + " encounter showed " + seen.queue.visible + " toasts");
+      assert(seen.queue.queued.length <= 5, tag + " toast queue grew to " + seen.queue.queued.length);
+      assert(!seen.queue.queued.includes("Carry four"), tag + " toast queue kept the oldest entry");
       assert(seen.species.every((name) => name === "Bear" || name === "Kenai"), tag + " species names " + seen.species.join(","));
       assert(seen.cases.every((name) => name === "Bear" || name === "Kenai"), tag + " case names " + seen.cases.join(","));
       const bad = [];
